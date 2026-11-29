@@ -26,3 +26,20 @@
 
 .advice-page .profile-top{max-width:1240px;margin:auto;padding:20px 30px;}.advice-page .home-logo{width:180px;height:auto;}
 @media(max-width:600px){.advice-page .profile-top{padding:16px;gap:12px;flex-wrap:wrap;}.advice-page .profile-step{display:none;}}
+
+.advice-distribution{margin:22px 0 8px;padding-top:8px}
+.advice-distribution>h4{font-size:18px;margin:12px 0}
+.advice-distribution-layout{display:grid;grid-template-columns:minmax(180px,.9fr) minmax(0,1.1fr);align-items:center;gap:24px}
+.advice-pie{width:min(100%,280px);margin:auto}
+.advice-pie svg{display:block;width:100%;height:auto;overflow:visible}
+.advice-distribution-table-wrap{min-width:0;overflow-x:auto}
+.advice-distribution-table{width:100%;border-collapse:collapse;font-size:14px}
+.advice-distribution-table caption{text-align:left;font-weight:700;padding:8px 4px}
+.advice-distribution-table th,.advice-distribution-table td{padding:9px 5px;border-bottom:1px solid var(--advice-line);text-align:right;white-space:nowrap}
+.advice-distribution-table th:first-child{text-align:left;white-space:normal}
+.advice-distribution-name{font-weight:700}
+.advice-distribution-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--distribution-color);margin-right:7px}
+.advice-empty{color:var(--advice-muted);font-size:14px}
+.advice-profit-basis{margin:8px 0 14px;color:var(--advice-muted);font-size:14px;line-height:1.6}
+.advice-page .advice-card h4{font-size:17px;margin:18px 0 8px}
+@media(max-width:650px){.advice-distribution-layout{grid-template-columns:minmax(0,1fr)}.advice-pie{width:min(78%,240px)}.advice-distribution-table{font-size:13px}.advice-distribution-table th,.advice-distribution-table td{padding:8px 4px}}
