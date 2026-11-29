@@ -24,17 +24,37 @@ function value(metric){
  const n=metric.value;switch(metric.type){case 'money':return money(n);case 'percent':return percent(n);case 'perArea':return money(perAreaDisplay(n))+'/'+I.t('da');case 'yield':return number(perAreaDisplay(n))+' kg/'+I.t('da');case 'price':return number(n)+' '+I.t('TL/kg');case 'kg':return number(n)+' kg';default:return number(n);}
 }
 function list(parent,title,rows){if(!rows.length)return;parent.append(el('h4',title));const ul=el('ul');rows.forEach(text=>ul.append(el('li',text)));parent.append(ul);}
-function renderCard(c){
+function renderCard(c,mode){
  const host=el('article',undefined,'advice-card'+(c.warning?' is-warning':''));host.append(el('h3',c.title));
- if(c.metrics.length){const dl=el('dl',undefined,'advice-metrics');for(const metric of c.metrics){const cell=el('div');cell.append(el('dt',metric.label),el('dd',value(metric)));dl.append(cell);}host.append(dl);}
- list(host,'Analiz',c.analysis);list(host,'Kârlılık Yorumu',c.comments);list(host,'Kârını Artırmak İçin Öneriler',c.suggestions);
+ if(mode==='status'){
+  if(c.metrics.length){const dl=el('dl',undefined,'advice-metrics');for(const metric of c.metrics){const cell=el('div');cell.append(el('dt',metric.label),el('dd',value(metric)));dl.append(cell);}host.append(dl);}
+  list(host,'Analiz',c.analysis);list(host,'Mevcut Durum',c.comments);
+ }else{
+  list(host,'Kârlılığı Artırmak İçin',c.suggestions);
+ }
  if(c.href){const link=el('a',c.label,'advice-record-link');link.href=c.href;host.append(link);}return host;
 }
 function render(){
- if(!data||!session)return;const open=new Set([...$('advice-sections').querySelectorAll('details[open]')].map(d=>d.id)),report=buildAdviceReport(data,{year:$('advice-year').value,farmId:$('advice-farm').value,today:today(),format});
- $('advice-sections').replaceChildren();$('advice-content').hidden=false;$('advice-scope').textContent=report.year+' sezonu · '+report.farmCount+' tarla · 7 analiz başlığı';
- for(const section of report.sections){const details=el('details',undefined,'advice-section');details.id='report-'+section.id;const summary=el('summary');summary.append(el('span',section.title),el('small','Analiz, yorum ve öneriler'));details.append(summary);const body=el('div',undefined,'advice-section-body');details.append(body);let populated=false;
-  const populate=()=>{if(populated)return;populated=true;body.append(el('p',section.scope,'advice-scope-note'));for(const c of section.cards)body.append(renderCard(c));};
+ if(!data||!session)return;
+ const open=new Set([...$('advice-sections').querySelectorAll('details[open]')].map(d=>d.id)),report=buildAdviceReport(data,{year:$('advice-year').value,farmId:$('advice-farm').value,today:today(),format});
+ $('advice-sections').replaceChildren();$('advice-content').hidden=false;$('advice-scope').textContent=report.year+' sezonu · '+report.farmCount+' tarla · mevcut durum ve kârlılık değerlendirmesi';
+ const groups=[
+  {id:'report-status',title:'Durum Analizi',mode:'status',caption:'Seçilen sezon ve tarla kayıtlarının mevcut özeti'},
+  {id:'report-profitability',title:'Kârlılık Önerileri',mode:'tips',caption:'Kârlılığını artırmaya yönelik, kayıtlarına dayalı öneriler'}
+ ];
+ for(const group of groups){
+  const details=el('details',undefined,'advice-section');details.id=group.id;const summary=el('summary');summary.append(el('span',group.title),el('small',group.caption));details.append(summary);
+  const body=el('div',undefined,'advice-section-body');details.append(body);let populated=false;
+  const populate=()=>{if(populated)return;populated=true;
+   body.append(el('p',group.caption,'advice-scope-note'));
+   for(const section of report.sections){
+    const usable=section.cards.some(c=>group.mode==='status'?c.metrics.length||c.analysis.length||c.comments.length:c.suggestions.length);
+    if(!usable)continue;
+    body.append(el('h3',section.title,'advice-category-title'));
+    body.append(el('p',section.scope,'advice-scope-note'));
+    for(const c of section.cards)if(group.mode==='status'?c.metrics.length||c.analysis.length||c.comments.length:c.suggestions.length)body.append(renderCard(c,group.mode));
+   }
+  };
   details.open=open.has(details.id);if(details.open)populate();details.addEventListener('toggle',()=>{if(details.isConnected&&details.open)populate();});$('advice-sections').append(details);
  }
  const url=new URL(location.href);url.searchParams.set('year',$('advice-year').value);if($('advice-farm').value)url.searchParams.set('farm',$('advice-farm').value);else url.searchParams.delete('farm');history.replaceState(null,'',url);
