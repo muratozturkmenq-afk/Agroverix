@@ -4,7 +4,7 @@ import {areaDisplay,perAreaDisplay} from './regional-format.js?v=international-v
 import {today} from './inventory-data.js?v=currency-symbol-v1';
 import {currentReportYear} from './report-seasons.js?v=season-export-v1';
 import {loadAdviceData} from './advice-data.js?v=advice-v1';
-import {buildAdviceReport} from './advice-model.js?v=field-analysis-v1';
+import {buildAdviceReport} from './advice-model.js?v=per-farm-report-v1';
 await regionalReady;
 const I=window.AgroIntl,$=id=>document.getElementById(id),params=new URLSearchParams(location.search),cfg=window.AGROVERIX_SUPABASE||{};
 const number=n=>Number(n).toLocaleString(I.locale,{maximumFractionDigits:2}),money=n=>Number(n).toLocaleString(I.locale,{minimumFractionDigits:0,maximumFractionDigits:0})+' '+I.t('TL'),percent=n=>number(n)+' %';
@@ -56,29 +56,34 @@ function renderCard(c,mode){
  }
  if(c.href){const link=el('a',c.label,'advice-record-link');link.href=c.href;host.append(link);}return host;
 }
+function renderFieldCard(c){
+ const host=el('article',undefined,'advice-card advice-farm-report');host.append(el('h2',c.title,'advice-farm-title'));
+ const cost=el('section',undefined,'advice-report-block');cost.append(el('h3','Sezon Maliyeti','advice-block-title'));metrics(cost,c.metrics);renderDistribution(cost,c.distribution);list(cost,'Masraf Yorumları',c.comments);host.append(cost);
+ const profit=el('section',undefined,'advice-report-block advice-report-profit');profit.append(el('h3','Kârlılık Önerileri','advice-block-title'));
+ if(c.profitBasis)profit.append(el('p',c.profitBasis,'advice-profit-basis'));metrics(profit,c.profitMetrics);list(profit,'Kârlılığına Etkisi',c.profitComments);list(profit,'Öncelik Verebileceğin Adımlar',c.suggestions);host.append(profit);
+ if(c.href){const link=el('a',c.label,'advice-record-link');link.href=c.href;host.append(link);}return host;
+}
+function renderSharedCard(c){
+ const host=el('article',undefined,'advice-card');host.append(el('h4',c.title));metrics(host,c.metrics);list(host,'Mevcut Durum',[...(c.analysis||[]),...(c.comments||[])]);list(host,'Kârlılık Önerileri',c.suggestions);
+ if(c.href){const link=el('a',c.label,'advice-record-link');link.href=c.href;host.append(link);}return host;
+}
 function render(){
  if(!data||!session)return;
  const open=new Set([...$('advice-sections').querySelectorAll('details[open]')].map(d=>d.id)),report=buildAdviceReport(data,{year:$('advice-year').value,farmId:$('advice-farm').value,today:today(),format});
- $('advice-sections').replaceChildren();$('advice-content').hidden=false;$('advice-scope').textContent=report.year+' sezonu · '+report.farmCount+' tarla · mevcut durum ve kârlılık değerlendirmesi';
- const groups=[
-  {id:'report-status',title:'Durum Analizi',mode:'status',caption:'Seçilen sezon ve tarla kayıtlarının mevcut özeti'},
-  {id:'report-profitability',title:'Kârlılık Önerileri',mode:'tips',caption:'Kârlılığını artırmaya yönelik, kayıtlarına dayalı öneriler'}
- ];
- for(const group of groups){
-  const details=el('details',undefined,'advice-section');details.id=group.id;const summary=el('summary');summary.append(el('span',group.title),el('small',group.caption));details.append(summary);
-  const body=el('div',undefined,'advice-section-body');details.append(body);let populated=false;
-  const populate=()=>{if(populated)return;populated=true;
-   body.append(el('p',group.caption,'advice-scope-note'));
-   for(const section of report.sections){
-    const usable=section.cards.some(c=>group.mode==='status'?c.metrics.length||c.analysis.length||c.comments.length:c.suggestions.length);
-    if(!usable)continue;
-    const heading=el('h3',section.title,'advice-category-title');heading.style.cssText='margin:26px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--advice-line);font:750 19px/1.35 Archivo,sans-serif;color:var(--advice-ink)';body.append(heading);
-    body.append(el('p',section.scope,'advice-scope-note'));
-    for(const c of section.cards)if(group.mode==='status'?c.metrics.length||c.analysis.length||c.comments.length:c.suggestions.length)body.append(renderCard(c,group.mode));
-   }
-  };
-  details.open=open.has(details.id);if(details.open)populate();details.addEventListener('toggle',()=>{if(details.isConnected&&details.open)populate();});$('advice-sections').append(details);
+ $('advice-sections').replaceChildren();$('advice-content').hidden=false;
+ $('advice-scope').textContent=report.year+' sezonu · '+report.farmCount+' tarla · her tarla için maliyet dağılımı ve kârlılık değerlendirmesi';
+ const fieldSection=report.sections.find(section=>section.id==='costs'),fieldCards=fieldSection?.cards.filter(card=>card.distribution!==undefined)||[];
+ if(fieldCards.length){for(const card of fieldCards)$('advice-sections').append(renderFieldCard(card));}
+ else $('advice-sections').append(el('p','Seçilen sezonda raporlanacak tarla kaydı bulunamadı.','advice-scope-note'));
+ const sharedDetails=el('details',undefined,'advice-section advice-shared-section');sharedDetails.id='report-shared';
+ const sharedSummary=el('summary');sharedSummary.append(el('span','İşletme Geneli · Ortak Kayıtlar'),el('small','Alışveriş, personel, ödeme, stok ve tahsilat'));sharedDetails.append(sharedSummary);
+ const sharedBody=el('div',undefined,'advice-section-body');
+ for(const section of report.sections.filter(section=>!['costs','forecast'].includes(section.id))){
+  const cards=section.id==='payments'?section.cards:section.cards.slice(0,1);if(!cards.length)continue;
+  const heading=el('h3',section.title,'advice-category-title');heading.style.cssText='margin:26px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--advice-line);font:750 19px/1.35 Archivo,sans-serif;color:var(--advice-ink)';sharedBody.append(heading);
+  sharedBody.append(el('p',section.scope,'advice-scope-note'));for(const card of cards)sharedBody.append(renderSharedCard(card));
  }
+ sharedDetails.append(sharedBody);sharedDetails.open=open.has(sharedDetails.id);$('advice-sections').append(sharedDetails);
  const url=new URL(location.href);url.searchParams.set('year',$('advice-year').value);if($('advice-farm').value)url.searchParams.set('farm',$('advice-farm').value);else url.searchParams.delete('farm');history.replaceState(null,'',url);
 }
 async function refresh(){
