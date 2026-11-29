@@ -27,7 +27,7 @@ export function buildAdviceReport(data,{year,farmId='',today,format}){
  const farms=allFarms.filter(f=>!farmId||f.id===farmId),opsByFarm=group(data.operations.filter(r=>String(r.season_year)===String(year)),r=>r.farm_id);
  const items=new Map((data.items||[]).map(i=>[i.id,i])),purchases=data.purchases||[],cohort=purchases.filter(r=>purchaseYear(r)===String(year));
  const finance=new Map(allFarms.map(f=>[f.id,farmFinance(f,opsByFarm.get(f.id)||[],year)]));
- const title=f=>{const c=finance.get(f.id);return f.name+' · '+c.season.crop+' ('+a(c.area)+')';};
+ const title=f=>{const c=finance.get(f.id);return f.name+' - '+c.season.crop+' ('+a(c.area)+')';};
  const farmHref=f=>'tarla-detay.html?farm='+encodeURIComponent(f.id)+'&year='+year;
  const isService=i=>i&&(categoryKind(i.category)==='service'||i.category==='fuel'&&i.base_unit==='adet');
  const itemName=i=>i?(i.name+(i.brand?' · '+i.brand:'')):'Ürün bilgisi eksik';
