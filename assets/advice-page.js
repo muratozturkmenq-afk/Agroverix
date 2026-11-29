@@ -50,7 +50,7 @@ function render(){
    for(const section of report.sections){
     const usable=section.cards.some(c=>group.mode==='status'?c.metrics.length||c.analysis.length||c.comments.length:c.suggestions.length);
     if(!usable)continue;
-    body.append(el('h3',section.title,'advice-category-title'));
+    const heading=el('h3',section.title,'advice-category-title');heading.style.cssText='margin:26px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--advice-line);font:750 19px/1.35 Archivo,sans-serif;color:var(--advice-ink)';body.append(heading);
     body.append(el('p',section.scope,'advice-scope-note'));
     for(const c of section.cards)if(group.mode==='status'?c.metrics.length||c.analysis.length||c.comments.length:c.suggestions.length)body.append(renderCard(c,group.mode));
    }
