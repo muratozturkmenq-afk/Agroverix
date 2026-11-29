@@ -1,4 +1,4 @@
-:root{--advice-bg:#11180f;--advice-paper:#fffdf5;--advice-ink:#20301d;--advice-line:#d5dbca;--advice-soft:#edf1e6;--advice-muted:#52644c;--advice-warn:#fff0c9;--advice-white:#f3f3e6;}
+:root{--advice-bg:#11180f;--advice-paper:#fffdf5;--advice-ink:#111111;--advice-line:#d5dbca;--advice-soft:#edf1e6;--advice-muted:#52644c;--advice-warn:#fff0c9;--advice-white:#f3f3e6;}
 .advice-page{background:var(--advice-bg);color:var(--advice-white);}
 .advice-layout{max-width:1180px;margin:auto;padding:24px 30px 60px;}
 .advice-intro h1{font:750 clamp(30px,4vw,48px)/1.12 Archivo,sans-serif;margin:12px 0;letter-spacing:-1px;}
