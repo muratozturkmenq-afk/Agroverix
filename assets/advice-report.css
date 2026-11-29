@@ -55,3 +55,5 @@
 .advice-shared-section{margin-top:24px}
 .advice-shared-section>summary{font-size:18px}
 @media(max-width:600px){.advice-farm-report{padding:16px}.advice-farm-report>.advice-report-block>.advice-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.advice-block-title{font-size:19px}}
+
+.advice-card{color:#111111}
