@@ -43,3 +43,15 @@
 .advice-profit-basis{margin:8px 0 14px;color:var(--advice-muted);font-size:14px;line-height:1.6}
 .advice-page .advice-card h4{font-size:17px;margin:18px 0 8px}
 @media(max-width:650px){.advice-distribution-layout{grid-template-columns:minmax(0,1fr)}.advice-pie{width:min(78%,240px)}.advice-distribution-table{font-size:13px}.advice-distribution-table th,.advice-distribution-table td{padding:8px 4px}}
+
+.advice-farm-report{padding:22px 24px;margin:18px 0;background:var(--advice-paper)}
+.advice-farm-title{font:750 clamp(23px,3vw,30px)/1.2 Archivo,sans-serif;margin:0 0 20px;color:var(--advice-ink)}
+.advice-report-block{padding:0 0 20px}
+.advice-report-block+.advice-report-block{padding:18px 0 0;border-top:1px solid var(--advice-line)}
+.advice-report-block.advice-report-profit{margin-top:6px}
+.advice-block-title{font:750 21px/1.3 Archivo,sans-serif;margin:0 0 13px;color:var(--advice-ink)}
+.advice-farm-report>.advice-report-block>.advice-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.advice-farm-report .advice-distribution{padding-top:0}
+.advice-shared-section{margin-top:24px}
+.advice-shared-section>summary{font-size:18px}
+@media(max-width:600px){.advice-farm-report{padding:16px}.advice-farm-report>.advice-report-block>.advice-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.advice-block-title{font-size:19px}}
