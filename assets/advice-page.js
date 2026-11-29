@@ -4,7 +4,7 @@ import {areaDisplay,perAreaDisplay} from './regional-format.js?v=international-v
 import {today} from './inventory-data.js?v=currency-symbol-v1';
 import {currentReportYear} from './report-seasons.js?v=season-export-v1';
 import {loadAdviceData} from './advice-data.js?v=advice-v1';
-import {buildAdviceReport} from './advice-model.js?v=profit-v1';
+import {buildAdviceReport} from './advice-model.js?v=field-analysis-v1';
 await regionalReady;
 const I=window.AgroIntl,$=id=>document.getElementById(id),params=new URLSearchParams(location.search),cfg=window.AGROVERIX_SUPABASE||{};
 const number=n=>Number(n).toLocaleString(I.locale,{maximumFractionDigits:2}),money=n=>Number(n).toLocaleString(I.locale,{minimumFractionDigits:0,maximumFractionDigits:0})+' '+I.t('TL'),percent=n=>number(n)+' %';
@@ -23,14 +23,36 @@ function value(metric){
  if(metric.value===null||metric.value===undefined||typeof metric.value==='number'&&!Number.isFinite(metric.value))return '—';
  const n=metric.value;switch(metric.type){case 'money':return money(n);case 'percent':return percent(n);case 'perArea':return money(perAreaDisplay(n))+'/'+I.t('da');case 'yield':return number(perAreaDisplay(n))+' kg/'+I.t('da');case 'price':return number(n)+' '+I.t('TL/kg');case 'kg':return number(n)+' kg';default:return number(n);}
 }
-function list(parent,title,rows){if(!rows.length)return;parent.append(el('h4',title));const ul=el('ul');rows.forEach(text=>ul.append(el('li',text)));parent.append(ul);}
+function list(parent,title,rows){if(!rows?.length)return;parent.append(el('h4',title));const ul=el('ul');rows.forEach(text=>ul.append(el('li',text)));parent.append(ul);}
+function metrics(parent,rows){if(!rows?.length)return;const dl=el('dl',undefined,'advice-metrics');for(const metric of rows){const cell=el('div');cell.append(el('dt',metric.label),el('dd',value(metric)));dl.append(cell);}parent.append(dl);}
+function renderDistribution(parent,entries){
+ const section=el('section',undefined,'advice-distribution');section.append(el('h4','Uygulama Masraflarının Dağılımı'));
+ if(!entries?.length){section.append(el('p','Bu sezonda hesaplanabilir uygulama gideri yok.','advice-empty'));parent.append(section);return;}
+ const layout=el('div',undefined,'advice-distribution-layout'),chart=el('div',undefined,'advice-pie');
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),title=document.createElementNS(ns,'title');
+ svg.setAttribute('viewBox','0 0 120 120');svg.setAttribute('role','img');svg.setAttribute('aria-label','Uygulama masraflarının cinslerine göre dağılımı');
+ title.textContent='Masraf cinslerine göre tutar dağılımı';svg.append(title);
+ const colors=['#efb43c','#7785ff','#668347','#df762e','#8065aa','#398d86','#b55d67','#81877b'];let angle=-Math.PI/2;
+ entries.forEach((row,index)=>{if(!(row.amount>0))return;const end=angle+row.share/100*Math.PI*2;let shape;
+  if(row.share>=99.999999){shape=document.createElementNS(ns,'circle');shape.setAttribute('cx','60');shape.setAttribute('cy','60');shape.setAttribute('r','53');}
+  else{shape=document.createElementNS(ns,'path');shape.setAttribute('d','M 60 60 L '+(60+53*Math.cos(angle))+' '+(60+53*Math.sin(angle))+' A 53 53 0 '+(row.share>50?1:0)+' 1 '+(60+53*Math.cos(end))+' '+(60+53*Math.sin(end))+' Z');}
+  shape.setAttribute('fill',colors[index%colors.length]);shape.setAttribute('stroke','#fffdf5');shape.setAttribute('stroke-width','0.7');const tip=document.createElementNS(ns,'title');tip.textContent=row.label+': '+money(row.amount)+' · '+percent(row.share);shape.append(tip);svg.append(shape);angle=end;
+ });chart.append(svg);
+ const tableWrap=el('div',undefined,'advice-distribution-table-wrap'),table=el('table',undefined,'advice-distribution-table'),caption=document.createElement('caption');caption.textContent='Masraf cinsine göre tutar ve pay';table.append(caption);
+ const thead=document.createElement('thead'),head=document.createElement('tr');['Masraf','Tutar','Pay'].forEach(label=>head.append(el('th',label)));thead.append(head);table.append(thead);
+ const tbody=document.createElement('tbody');entries.forEach((row,index)=>{const tr=document.createElement('tr'),name=el('th',undefined,'advice-distribution-name');name.scope='row';const dot=el('span',undefined,'advice-distribution-dot');dot.style.setProperty('--distribution-color',colors[index%colors.length]);dot.setAttribute('aria-hidden','true');name.append(dot,document.createTextNode(row.label));tr.append(name,el('td',money(row.amount)),el('td','%'+number(row.share)));tbody.append(tr);});table.append(tbody);tableWrap.append(table);layout.append(chart,tableWrap);section.append(layout);parent.append(section);
+}
 function renderCard(c,mode){
  const host=el('article',undefined,'advice-card'+(c.warning?' is-warning':''));host.append(el('h3',c.title));
  if(mode==='status'){
-  if(c.metrics.length){const dl=el('dl',undefined,'advice-metrics');for(const metric of c.metrics){const cell=el('div');cell.append(el('dt',metric.label),el('dd',value(metric)));dl.append(cell);}host.append(dl);}
-  list(host,'Analiz',c.analysis);list(host,'Mevcut Durum',c.comments);
+  metrics(host,c.metrics);
+  if(c.distribution!==undefined)renderDistribution(host,c.distribution);
+  if(c.distribution!==undefined)list(host,'Masraf Yorumları',c.comments);
+  else{list(host,'Analiz',c.analysis);list(host,'Mevcut Durum',c.comments);}
  }else{
-  list(host,'Kârlılığı Artırmak İçin',c.suggestions);
+  if(c.profitBasis){const basis=el('p',c.profitBasis,'advice-profit-basis');host.append(basis);metrics(host,c.profitMetrics);}
+  if(c.profitComments)list(host,'Kârlılığına Etkisi',c.profitComments);
+  list(host,c.profitBasis?'Öncelik Verebileceğin Adımlar':'Kârlılığını Artırmak İçin Öneriler',c.suggestions);
  }
  if(c.href){const link=el('a',c.label,'advice-record-link');link.href=c.href;host.append(link);}return host;
 }
