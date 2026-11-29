@@ -1,6 +1,7 @@
 import {enrichProfitability} from './profitability-advice.js?v=profit-v1';
 import {farmFinance,operationLabels} from './farm-finance.js?v=currency-symbol-v1';
 import {expenseAnalysis} from './expense-analysis-model.js?v=home-season-v1';
+import {fieldProfitAdvice} from './field-profit-advice.js?v=field-profit-v1';
 import {inventoryLots,displayPurchaseQuantity,stockValuation} from './inventory-lots.js?v=inventory-lots-v1';
 import {categoryKind,categoryLabel,normalizeSupplier} from './expense-categories.js?v=international-v1';
 import {purchaseYear} from './season-scope.js?v=season-scope-v1';
@@ -70,5 +71,25 @@ export function buildAdviceReport(data,{year,farmId='',today,format}){
  }
  for(const farm of farms){const c=finance.get(farm.id),e=c.expected,x=c.actual,revenue=e.revenue===null?null:e.revenue+e.support,breakEven=c.total!==null&&e.kg>0?Math.max(0,c.total-e.support)/e.kg:null,notes=[],tips=[];if(e.revenue===null){notes.push('Tahmini verim veya fiyat eksik; gelir ve kârlılık henüz hesaplanamaz.');tips.push('Sezon Sonu Tahmini sayfasında verim ve satış fiyatını kaydet.');}else{notes.push('Tahmini ürün geliri '+m(e.revenue)+' + destekleme '+m(e.support)+' = '+m(revenue)+'.');if(e.profit!==null&&e.profit<0)tips.push('Mevcut kayıtlarla tahmin zarar gösteriyor. Verim/fiyat varsayımlarını ve en büyük giderleri birlikte gözden geçir; hesaplanmış başa baş fiyatı referans olarak kullan.');else tips.push('Tahmini fiyat ve verimi sezon ilerledikçe güncelle; henüz kaydedilmemiş giderler sonuçları değiştirebilir.');}if(x.kg!==null&&e.kg>0)notes.push('Gerçekleşen toplam ürün tahmine göre '+p((x.kg-e.kg)/e.kg*100)+' değişmiş.');if(c.missing)notes.push('Eksik maliyet kaydı bulunduğundan kârlılık ve başa baş fiyatı gösterilmez.');sections[6].cards.push(card(title(farm),[metric('Tahmini Toplam Gelir',revenue),metric('Tahmini Kâr / Zarar',e.profit),metric('Tahmini Kâr / Zarar Oranı',e.percent,'percent'),metric('Destekleme Dahil Başa Baş Fiyat',breakEven,'price')],notes,['Başa baş fiyatı = (kayıtlı tarla maliyeti − destekleme) / tahmini toplam kg; sıfırın altına inerse 0 gösterilir. Kayıtlı değerlerden hesaplanır; piyasa fiyatı tahmini değildir.'],tips,'sezon-sonu-tahmini.html'));}
  for(const s of sections)if(!s.cards.length)s.cards.push(card('Bu seçimde tarla kaydı yok',[],[],['Seçtiğin sezona ait tarla bulunamadı.'],['Sezon seçimini kontrol et veya yeni sezon için tarla kaydı oluştur.'],'tarla-bilgileri.html'));
- return enrichProfitability({year,farmCount:farms.length,sections},data,{year,today,format,farms,allFarms,finance,items,purchases,cohort,opsByFarm});
+ const report=enrichProfitability({year,farmCount:farms.length,sections},data,{year,today,format,farms,allFarms,finance,items,purchases,cohort,opsByFarm});
+ const costSection=report.sections.find(s=>s.id==='costs'),costLabel=key=>key==='personnel'?'Personel Gideri':operationLabels[key]||'Diğer Uygulama';
+ farms.forEach((farm,index)=>{
+  const financeRow=finance.get(farm.id),distribution=expenseAnalysis(farm,opsByFarm.get(farm.id)||[],year),entry=costSection.cards[index];
+  if(!entry||!distribution)return;
+  const field=fieldProfitAdvice(farm,financeRow.rows,year,{money:m,number:n,perArea:pa,areaUnit:format.areaUnit,currencyUnit:format.currencyUnit||'TL'});
+  entry.metrics=[metric('Hesaplanan Uygulama Gideri',distribution.applications),metric('Sezonluk Kira',distribution.rent),metric('Toplam Maliyet',distribution.total),metric('Dekara Maliyet',financeRow.perDecare,'perArea')];
+  entry.distribution=distribution.entries.map(row=>({label:costLabel(row.key),amount:row.amount,share:row.share}));
+  entry.analysis=[];
+  entry.comments=[];
+  const top=distribution.entries.find(row=>row.amount>0);
+  if(top)entry.comments.push('En büyük masraf '+costLabel(top.key)+': '+m(top.amount)+'. Hesaplanan uygulama giderinin %'+n(top.share)+' kısmını oluşturuyor.');
+  const positive=distribution.entries.filter(row=>row.amount>0);
+  if(positive.length>1){const firstTwo=positive.slice(0,2),amount=firstTwo.reduce((total,row)=>total+row.amount,0);entry.comments.push('İlk iki masraf cinsi toplam '+m(amount)+' ile uygulama giderinin %'+n(distribution.applications>0?amount/distribution.applications*100:0)+' kısmını oluşturuyor. Alım fiyatı ve kullanılan miktarı incelerken bu iki kalemden başlayabilirsin.');}
+  if(distribution.area>0)entry.comments.push('Hesaplanan uygulama gideri dekar başına '+m(pa(distribution.applications/distribution.area))+'/'+format.areaUnit+'.'+(distribution.rent>0?' Sezonluk kira '+m(distribution.rent)+' toplam maliyete ayrıca eklenmiştir.':' Bu sezon için kayıtlı kira gideri yok.'));
+  if(distribution.first&&distribution.last){const date=value=>new Date(value+'T12:00:00').toLocaleDateString();entry.comments.push('Hesaplanan kayıtlar '+date(distribution.first)+' – '+date(distribution.last)+' tarihleri arasındaki uygulamaları kapsıyor.');}
+  if(distribution.missing)entry.comments.push(distribution.missing+' kaydın maliyet bilgisi eksik. Grafik yalnızca hesaplanabilen giderleri gösterir; eksikler tamamlanmadan toplam maliyet kesinleştirilemez.');
+  if(!distribution.count)entry.comments.push('Bu sezonda henüz uygulama kaydı yok. Tarla ve ürün kullanımlarını kaydettiğinde masraf dağılımı burada oluşur.');
+  entry.profitBasis=field.basis;entry.profitMetrics=field.metrics;entry.profitComments=field.comments;entry.suggestions=field.suggestions;
+ });
+ return report;
 }
