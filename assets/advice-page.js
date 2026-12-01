@@ -33,10 +33,12 @@ function renderDistribution(parent,entries){
  svg.setAttribute('viewBox','0 0 120 120');svg.setAttribute('role','img');svg.setAttribute('aria-label','Uygulama masraflarının cinslerine göre dağılımı');
  title.textContent='Masraf cinslerine göre tutar dağılımı';svg.append(title);
  const colors=['#efb43c','#7785ff','#668347','#df762e','#8065aa','#398d86','#b55d67','#81877b'];let angle=-Math.PI/2;
- entries.forEach((row,index)=>{if(!(row.amount>0))return;const end=angle+row.share/100*Math.PI*2;let shape;
+ entries.forEach((row,index)=>{if(!(row.amount>0))return;const end=angle+row.share/100*Math.PI*2,mid=(angle+end)/2;let shape;
   if(row.share>=99.999999){shape=document.createElementNS(ns,'circle');shape.setAttribute('cx','60');shape.setAttribute('cy','60');shape.setAttribute('r','53');}
   else{shape=document.createElementNS(ns,'path');shape.setAttribute('d','M 60 60 L '+(60+53*Math.cos(angle))+' '+(60+53*Math.sin(angle))+' A 53 53 0 '+(row.share>50?1:0)+' 1 '+(60+53*Math.cos(end))+' '+(60+53*Math.sin(end))+' Z');}
-  shape.setAttribute('fill',colors[index%colors.length]);shape.setAttribute('stroke','#fffdf5');shape.setAttribute('stroke-width','0.7');const tip=document.createElementNS(ns,'title');tip.textContent=row.label+': '+money(row.amount)+' · '+percent(row.share);shape.append(tip);svg.append(shape);angle=end;
+  shape.setAttribute('fill',colors[index%colors.length]);shape.setAttribute('stroke','#fffdf5');shape.setAttribute('stroke-width','0.7');const tip=document.createElementNS(ns,'title');tip.textContent=row.label+': '+money(row.amount)+' · '+percent(row.share);shape.append(tip);svg.append(shape);
+  if(row.share>=13){const label=document.createElementNS(ns,'text');label.setAttribute('x',String(60+32*Math.cos(mid)));label.setAttribute('y',String(60+32*Math.sin(mid)));label.setAttribute('text-anchor','middle');label.setAttribute('dominant-baseline','middle');label.setAttribute('font-size','6');label.setAttribute('font-weight','700');label.setAttribute('fill','#fff');label.setAttribute('stroke','#182018');label.setAttribute('stroke-width','1.6');label.setAttribute('paint-order','stroke');label.setAttribute('stroke-linejoin','round');label.textContent=percent(row.share);label.setAttribute('aria-hidden','true');svg.append(label);}
+  angle=end;
  });chart.append(svg);
  const tableWrap=el('div',undefined,'advice-distribution-table-wrap'),table=el('table',undefined,'advice-distribution-table'),caption=document.createElement('caption');caption.textContent='Masraf cinsine göre tutar ve pay';table.append(caption);
  const thead=document.createElement('thead'),head=document.createElement('tr');['Masraf','Tutar','Pay'].forEach(label=>head.append(el('th',label)));thead.append(head);table.append(thead);
