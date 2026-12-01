@@ -30,19 +30,34 @@ function renderDistribution(parent,entries){
  if(!entries?.length){section.append(el('p','Bu sezonda hesaplanabilir uygulama gideri yok.','advice-empty'));parent.append(section);return;}
  const layout=el('div',undefined,'advice-distribution-layout'),chart=el('div',undefined,'advice-pie');
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),title=document.createElementNS(ns,'title');
- svg.setAttribute('viewBox','0 0 120 120');svg.setAttribute('role','img');svg.setAttribute('aria-label','Uygulama masraflarının cinslerine göre dağılımı');
- title.textContent='Masraf cinslerine göre tutar dağılımı';svg.append(title);
- const colors=['#efb43c','#7785ff','#668347','#df762e','#8065aa','#398d86','#b55d67','#81877b'];let angle=-Math.PI/2;
- entries.forEach((row,index)=>{if(!(row.amount>0))return;const end=angle+row.share/100*Math.PI*2,mid=(angle+end)/2;let shape;
-  if(row.share>=99.999999){shape=document.createElementNS(ns,'circle');shape.setAttribute('cx','60');shape.setAttribute('cy','60');shape.setAttribute('r','53');}
-  else{shape=document.createElementNS(ns,'path');shape.setAttribute('d','M 60 60 L '+(60+53*Math.cos(angle))+' '+(60+53*Math.sin(angle))+' A 53 53 0 '+(row.share>50?1:0)+' 1 '+(60+53*Math.cos(end))+' '+(60+53*Math.sin(end))+' Z');}
-  shape.setAttribute('fill',colors[index%colors.length]);shape.setAttribute('stroke','#fffdf5');shape.setAttribute('stroke-width','0.7');const tip=document.createElementNS(ns,'title');tip.textContent=row.label+': '+money(row.amount)+' · '+percent(row.share);shape.append(tip);svg.append(shape);
-  if(row.share>=13){const label=document.createElementNS(ns,'text');label.setAttribute('x',String(60+32*Math.cos(mid)));label.setAttribute('y',String(60+32*Math.sin(mid)));label.setAttribute('text-anchor','middle');label.setAttribute('dominant-baseline','middle');label.setAttribute('font-size','6');label.setAttribute('font-weight','700');label.setAttribute('fill','#fff');label.setAttribute('stroke','#182018');label.setAttribute('stroke-width','1.6');label.setAttribute('paint-order','stroke');label.setAttribute('stroke-linejoin','round');label.textContent=percent(row.share);label.setAttribute('aria-hidden','true');svg.append(label);}
-  angle=end;
- });chart.append(svg);
- const tableWrap=el('div',undefined,'advice-distribution-table-wrap'),table=el('table',undefined,'advice-distribution-table'),caption=document.createElement('caption');caption.textContent='Masraf cinsine göre tutar ve pay';table.append(caption);
- const thead=document.createElement('thead'),head=document.createElement('tr');['Masraf','Tutar','Pay'].forEach(label=>head.append(el('th',label)));thead.append(head);table.append(thead);
- const tbody=document.createElement('tbody');entries.forEach((row,index)=>{const tr=document.createElement('tr'),name=el('th',undefined,'advice-distribution-name');name.scope='row';const dot=el('span',undefined,'advice-distribution-dot');dot.style.setProperty('--distribution-color',colors[index%colors.length]);dot.setAttribute('aria-hidden','true');name.append(dot,document.createTextNode(row.label));tr.append(name,el('td',money(row.amount)),el('td','%'+number(row.share)));tbody.append(tr);});table.append(tbody);tableWrap.append(table);layout.append(chart,tableWrap);section.append(layout);parent.append(section);
+ const colors=['#efb43c','#7785ff','#668347','#df762e','#8065aa','#398d86','#b55d67','#81877b'];
+ const active=entries.map((row,index)=>({...row,index})).filter(row=>row.amount>0);
+ let angle=-Math.PI/2;
+ const segments=active.map(row=>{const start=angle,end=start+row.share/100*Math.PI*2,mid=(start+end)/2;angle=end;return{...row,start,end,mid,side:Math.cos(mid)<0?'left':'right',idealY:Math.sin(mid)};});
+ const sideCounts={left:segments.filter(x=>x.side==='left').length,right:segments.filter(x=>x.side==='right').length};
+ const height=Math.max(320,Math.max(sideCounts.left,sideCounts.right)*42+48),cx=280,cy=height/2,r=82;
+ svg.setAttribute('viewBox','0 0 560 '+height);svg.setAttribute('role','img');svg.setAttribute('aria-label','Masraf adları ve yüzdeleri pasta grafiğin dışında, renkli çizgilerle ilgili dilimlere bağlanmıştır');
+ title.textContent='Uygulama masrafları; dış etiketlerde masraf adı ve yüzde, yan tabloda ₺ tutarı';svg.append(title);
+ const positions=new Map();
+ for(const side of ['left','right']){
+  const items=segments.filter(x=>x.side===side).sort((a,b)=>a.idealY-b.idealY),top=22,bottom=height-22;
+  items.forEach((item,i)=>positions.set(item.index,top+(i+1)*(bottom-top)/(items.length+1)));
+ }
+ for(const item of segments){
+  let shape;
+  if(item.share>=99.999999){shape=document.createElementNS(ns,'circle');shape.setAttribute('cx',cx);shape.setAttribute('cy',cy);shape.setAttribute('r',r);}
+  else{shape=document.createElementNS(ns,'path');shape.setAttribute('d','M '+cx+' '+cy+' L '+(cx+r*Math.cos(item.start))+' '+(cy+r*Math.sin(item.start))+' A '+r+' '+r+' 0 '+(item.share>50?1:0)+' 1 '+(cx+r*Math.cos(item.end))+' '+(cy+r*Math.sin(item.end))+' Z');}
+  shape.setAttribute('fill',colors[item.index%colors.length]);shape.setAttribute('stroke','#fffdf5');shape.setAttribute('stroke-width','1.2');
+  const tip=document.createElementNS(ns,'title');tip.textContent=item.label+': '+money(item.amount)+' · '+percent(item.share);shape.append(tip);svg.append(shape);
+  const y=positions.get(item.index),edgeX=cx+(r+2)*Math.cos(item.mid),edgeY=cy+(r+2)*Math.sin(item.mid),anchorX=item.side==='left'?153:407,color=colors[item.index%colors.length];
+  const leader=document.createElementNS(ns,'line');leader.setAttribute('x1',edgeX);leader.setAttribute('y1',edgeY);leader.setAttribute('x2',anchorX);leader.setAttribute('y2',y);leader.setAttribute('stroke',color);leader.setAttribute('stroke-width','1.4');svg.append(leader);
+  const name=document.createElementNS(ns,'text');name.setAttribute('x',item.side==='left'?'5':'421');name.setAttribute('y',y-2);name.setAttribute('font-size','11');name.setAttribute('font-weight','700');name.setAttribute('fill','#111');name.textContent=item.label;svg.append(name);
+  const share=document.createElementNS(ns,'text');share.setAttribute('x',item.side==='left'?'5':'421');share.setAttribute('y',y+12);share.setAttribute('font-size','10.5');share.setAttribute('fill','#111');share.textContent=percent(item.share);svg.append(share);
+ }
+ chart.append(svg);
+ const tableWrap=el('div',undefined,'advice-distribution-table-wrap'),table=el('table',undefined,'advice-distribution-table'),caption=document.createElement('caption');caption.textContent='Masraf tutarları';table.append(caption);
+ const thead=document.createElement('thead'),head=document.createElement('tr');['Masraf','Tutar'].forEach(label=>head.append(el('th',label)));thead.append(head);table.append(thead);
+ const tbody=document.createElement('tbody');entries.forEach((row,index)=>{const tr=document.createElement('tr'),name=el('th',undefined,'advice-distribution-name');name.scope='row';const dot=el('span',undefined,'advice-distribution-dot');dot.style.setProperty('--distribution-color',colors[index%colors.length]);dot.setAttribute('aria-hidden','true');name.append(dot,document.createTextNode(row.label));tr.append(name,el('td',money(row.amount)));tbody.append(tr);});table.append(tbody);tableWrap.append(table);layout.append(chart,tableWrap);section.append(layout);parent.append(section);
 }
 function renderCard(c,mode){
  const host=el('article',undefined,'advice-card'+(c.warning?' is-warning':''));host.append(el('h3',c.title));
