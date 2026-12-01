@@ -60,3 +60,11 @@
 
 /* Rapor kartlarında metinler açık zemin üzerinde daima koyu kalsın. */
 .advice-page .advice-card,.advice-page .advice-card *{color:#111!important}
+
+/* Pasta dış etiketleri ve tutar tablosu */
+.advice-distribution-layout{grid-template-columns:minmax(0,1fr) minmax(250px,1fr);gap:18px}
+.advice-pie{width:100%;max-width:560px;margin:auto}
+.advice-pie svg{width:100%;height:auto;display:block;overflow:visible}
+.advice-pie text{font-family:'Instrument Sans',sans-serif}
+.advice-distribution-table th,.advice-distribution-table td{white-space:normal}
+@media(max-width:650px){.advice-distribution-layout{grid-template-columns:minmax(0,1fr)}.advice-pie{max-width:none;overflow-x:auto}.advice-pie svg{min-width:420px}.advice-distribution-table{font-size:13px}}
