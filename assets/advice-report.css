@@ -57,3 +57,6 @@
 @media(max-width:600px){.advice-farm-report{padding:16px}.advice-farm-report>.advice-report-block>.advice-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.advice-block-title{font-size:19px}}
 
 .advice-card{color:#111111}
+
+/* Rapor kartlarında metinler açık zemin üzerinde daima koyu kalsın. */
+.advice-page .advice-card,.advice-page .advice-card *{color:#111!important}
