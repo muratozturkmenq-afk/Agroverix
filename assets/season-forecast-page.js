@@ -44,7 +44,7 @@ function renderForecastReports(){
   else status.append(reportNode('li','',totalYear+' sezonunda bugüne kadar girilen uygulama ve personel masrafları'+(cost.rent>0?' ile sezonluk kira':'')+' toplam '+formatMoney(cost.total)+'. Bu tutar sezonun şimdiye kadarki gerçekleşen maliyetidir.'));
   if(expense?.count){
    const top=expense.entries.find(item=>item.amount>0);
-   if(top)status.append(reportNode('li','', 'Şu ana kadarki en büyük uygulama masrafı '+(operationLabels[top.key]||'Diğer Uygulama')+': '+formatMoney(top.amount)+'. Uygulama masraflarının %'+Number(top.share).toLocaleString(locale,{maximumFractionDigits:2})+' kısmı.'));
+   if(top)status.append(reportNode('li','', 'Şu ana kadarki en büyük uygulama masrafı '+(top.key==='personnel'?'Personel Gideri':operationLabels[top.key]||'Diğer Uygulama')+': '+formatMoney(top.amount)+'. Uygulama masraflarının %'+Number(top.share).toLocaleString(locale,{maximumFractionDigits:2})+' kısmı.'));
    if(expense.first&&expense.last){const date=value=>new Date(value+'T12:00:00').toLocaleDateString(locale);status.append(reportNode('li','', 'Masraf analizi '+date(expense.first)+' – '+date(expense.last)+' tarihli uygulama kayıtlarını kapsıyor.'));}
   }else status.append(reportNode('li','','Henüz uygulama masrafı kaydedilmemiş.'));
   panel.append(statusTitle,status);
@@ -67,7 +67,7 @@ function renderForecastReports(){
    if(scenario.breakEvenPrice!==null)advice.append(reportNode('li','','Tahmini başa baş fiyatın '+Number(scenario.breakEvenPrice).toLocaleString(locale,{maximumFractionDigits:2})+' '+t('TL')+'/kg. Satış tekliflerini bu seviyenin üzerinde kalan net fiyat üzerinden karşılaştır.'));
   }
   const largest=expense?.entries.find(item=>item.amount>0);
-  if(largest)advice.append(reportNode('li','','Bütçeni en çok etkileyen '+(operationLabels[largest.key]||'uygulama')+' kaleminde, gerekli miktar ve uygulama sonucunu koruyarak aynı kapsamlı ürün/hizmet tekliflerini fiyat, teslimat ve vade yönünden karşılaştır.'));
+  if(largest)advice.append(reportNode('li','','Bütçeni en çok etkileyen '+(largest.key==='personnel'?'personel gideri':operationLabels[largest.key]||'uygulama')+' kaleminde, gerekli miktar ve uygulama sonucunu koruyarak aynı kapsamlı ürün/hizmet tekliflerini fiyat, teslimat ve vade yönünden karşılaştır.'));
   advice.append(reportNode('li','','Verimi artırmaya yönelik ek bir harcama yapmadan önce beklenen ek ürün gelirinden bu harcamanın bedelini çıkar. Gerekli gübre veya ilaç uygulamasını yalnız maliyeti düşürmek için azaltma.'));
   panel.append(adviceTitle,advice);
  }
