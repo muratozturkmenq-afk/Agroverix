@@ -68,3 +68,18 @@
 .advice-pie text{font-family:'Instrument Sans',sans-serif}
 .advice-distribution-table th,.advice-distribution-table td{white-space:normal}
 @media(max-width:650px){.advice-distribution-layout{grid-template-columns:minmax(0,1fr)}.advice-pie{max-width:none;overflow-x:auto}.advice-pie svg{min-width:420px}.advice-distribution-table{font-size:13px}}
+
+/* Sıralı masraf sütun grafiği */
+.advice-chart{min-width:0}
+.advice-chart-desktop{width:100%;overflow-x:auto;padding:12px 0 4px}
+.advice-chart-desktop svg{display:block;width:max(100%,720px);height:auto;overflow:visible}
+.advice-chart-desktop text{font-family:'Instrument Sans',sans-serif}
+.advice-chart-mobile{display:none}
+.advice-chart-mobile-row{margin:12px 0 16px}
+.advice-chart-mobile-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.advice-chart-mobile-name{font-weight:700}
+.advice-chart-mobile-amount{white-space:nowrap;font-variant-numeric:tabular-nums}
+.advice-chart-mobile-track{height:28px;border-radius:7px;background:#eef0e6;position:relative;overflow:hidden;display:flex;align-items:center}
+.advice-chart-mobile-fill{position:absolute;inset:0 auto 0 0;border-radius:7px;opacity:.9}
+.advice-chart-mobile-share{position:relative;z-index:1;margin:auto;padding:2px 9px;border-radius:10px;background:#fffdf5;color:#111;font-size:13px}
+@media(max-width:650px){.advice-chart-desktop{display:none}.advice-chart-mobile{display:block}}
