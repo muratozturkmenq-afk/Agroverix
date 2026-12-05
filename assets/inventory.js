@@ -81,7 +81,7 @@ function updateForm(){
  $('#purchase-preview').textContent=service?'Masrafın toplam tutarı: '+money(total)+'. Uygulama Girişi sayfasında bu tutarı tarlalara paylaştırabilirsin.':text;
 }
 form.addEventListener('input',updateForm);form.addEventListener('change',updateForm);
-function resetForm(){form.reset();purchaseCategories('stock','fertilizer');purchaseRequestId=crypto.randomUUID();$('#purchase-id').value='';$('#purchase-date').value=today();$('#purchase-title').textContent=__avt("Masraf Ekle");$('#purchase-save').textContent=__avt("Masrafı Kaydet →");$('#purchase-cancel').hidden=true;updateForm();}
+function resetForm(){form.reset();purchaseCategories('stock','fertilizer');purchaseRequestId=crypto.randomUUID();$('#purchase-id').value='';$('#purchase-date').value=today();$('#purchase-title').textContent=__avt("Masraf/Depo Girişi");$('#purchase-save').textContent=__avt("Masrafı Kaydet →");$('#purchase-cancel').hidden=true;updateForm();}
 $('#purchase-cancel').addEventListener('click',()=>{resetForm();message('',false,$('#purchase-status'));});
 function editPurchase(p){
  selectedSeason=purchaseYear(p);renderSeason();showInventoryView('purchase');
