@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Instrument+Sans:ital,wght@0,400..700;1,400&family=Martian+Mono:wght@400..600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/styles.css"><link rel="stylesheet" href="assets/profile.css?v=compact-record-actions-v1"><link rel="stylesheet" href="assets/mobile-reports.css?v=page-reorg-v1"><link rel="stylesheet" href="assets/inventory.css?v=season-scope-v1">
-<link rel="stylesheet" href="assets/account-due-dates.css?v=receipt-method-v1"><link rel="stylesheet" href="assets/stock.css?v=inline-usage-stock-v1"><link rel="stylesheet" href="assets/harvest-sales.css?v=account-overview-v2">
+<link rel="stylesheet" href="assets/account-due-dates.css?v=receipt-method-v1"><link rel="stylesheet" href="assets/stock.css?v=inline-usage-stock-v1"><link rel="stylesheet" href="assets/harvest-sales.css?v=account-overview-v3">
 <link rel="icon" href="/favicon.svg?v=logo-20261028" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=logo-20261028"><link rel="manifest" href="/site.webmanifest?v=logo-20261028"><meta name="apple-mobile-web-app-title" content="AgroVerix">
 <link rel="stylesheet" href="assets/regional.css?v=season-badges-v1">
 <script src="assets/i18n.js?v=currency-symbol-v1"></script>
@@ -23,7 +23,7 @@
 <p class="inventory-status" id="harvest-status" role="status" aria-live="polite" data-i18n="Kayıtların yükleniyor…">Kayıtların yükleniyor…</p>
 <div class="season-scope-toolbar"><label for="harvest-year"><span class="season-choice-caption">Sezon</span> <select id="harvest-year"></select></label></div>
 <div class="inventory-view-tabs account-mode-tabs" id="account-mode-tabs" role="tablist" aria-label="Borç ve alacak görünümü" data-i18n-label="Borç ve alacak görünümü"><button type="button" id="account-tab-debts" data-i18n="Borçlar" role="tab" aria-selected="false" aria-controls="harvest-debts-panel" tabindex="-1">Borçlar</button><button type="button" id="account-tab-receivables" data-i18n="Alacaklar" role="tab" aria-selected="true" aria-controls="account-receivables-panel">Alacaklar</button></div>
-<section class="account-overview" aria-label="Sezon borç ve alacak özeti" data-i18n-label="Sezon borç ve alacak özeti"><div class="account-overview-row"><h2>Borç</h2><div><span>Toplam Borç</span><b id="account-debt-total">—</b></div><div><span>Ödenen</span><b id="account-debt-paid">—</b></div><div><span>Kalan Borç</span><b id="account-debt-remaining">—</b></div></div><div class="account-overview-row"><h2>Alacak</h2><div><span>Toplam Alacak</span><b id="harvest-total">—</b></div><div><span>Tahsilat</span><b id="harvest-collected">—</b></div><div><span>Kalan Alacak</span><b id="harvest-due">—</b></div></div><div class="account-overview-row is-difference"><h2>Genel Fark</h2><div><span>Borç − Alacak</span><b id="account-difference-total">—</b></div><div><span>Ödenen − Tahsilat</span><b id="account-difference-paid">—</b></div><div><span>Kalan Borç − Kalan Alacak</span><b id="account-difference-remaining">—</b></div></div></section>
+<section class="account-overview" aria-label="Sezon borç ve alacak özeti" data-i18n-label="Sezon borç ve alacak özeti"><div class="account-overview-row"><h2>Alacak</h2><div><span>Toplam Alacak</span><b id="harvest-total">—</b></div><div><span>Tahsilat</span><b id="harvest-collected">—</b></div><div><span>Kalan Alacak</span><b id="harvest-due">—</b></div></div><div class="account-overview-row"><h2>Borç</h2><div><span>Toplam Borç</span><b id="account-debt-total">—</b></div><div><span>Ödenen</span><b id="account-debt-paid">—</b></div><div><span>Kalan Borç</span><b id="account-debt-remaining">—</b></div></div><div class="account-overview-row is-difference"><h2>Genel Fark</h2><div><span>Alacak − Borç</span><b id="account-difference-total">—</b></div><div><span>Tahsilat − Ödenen</span><b id="account-difference-paid">—</b></div><div><span>Kalan Alacak − Kalan Borç</span><b id="account-difference-remaining">—</b></div></div><p class="account-overview-note">Pozitif tutar artıda, negatif tutar ekside olduğunu gösterir.</p></section>
 
 
 
@@ -85,7 +85,7 @@
 </div>
 <p class="inventory-footnote" id="harvest-season-note">Seçilen sezonun satışları ve bu satışlara ait tahsilatlar gösterilir. Tahsilat yeni bir satış geliri değildir; kalan alacağı azaltır.</p>
 <a class="profile-back inventory-home" href="index.html" data-i18n="Ana Sayfaya Dön →">Ana Sayfaya Dön →</a></main>
-<script src="assets/supabase-config.js?v=international-v1"></script><script type="module" src="assets/harvest-sales.js?v=account-overview-v3"></script><script type="module" src="assets/regional-boot.js?v=stable-tr-v1"></script>
+<script src="assets/supabase-config.js?v=international-v1"></script><script type="module" src="assets/harvest-sales.js?v=account-overview-v4"></script><script type="module" src="assets/regional-boot.js?v=stable-tr-v1"></script>
 <footer class="site-contact-footer"><p class="site-contact-line"><span>İletişim:</span> <a href="mailto:agroverixinfo@gmail.com">agroverixinfo@gmail.com</a></p></footer>
 <script defer src="assets/agri-support.js?v=greeting-v1"></script>
 </body></html>
