@@ -6,14 +6,17 @@ const I=window.AgroIntl;
 const __avt=s=>I.t(s);
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/+esm';
 import {bindNumberInput,parseNumberInput,setNumberInputValue} from './number-input.js?v=international-v1';
-import {readAll,fmt,money,today} from './inventory-data.js?v=currency-symbol-v1';
-import {currentReportYear,seasonYears,allocateReceiptSeasons} from './season-scope.js?v=season-scope-v1';
+import {loadInventory,readAll,fmt,money,today} from './inventory-data.js?v=currency-symbol-v1';
+import {currentReportYear,seasonYears,seasonPurchases,allocateReceiptSeasons} from './season-scope.js?v=season-scope-v1';
+import {createPaymentLedger} from './inventory-payments-shared.js?v=account-overview-v1';
 let selectedYear=currentReportYear(),receiptAllocation={allocated:[],unallocated:[]};
 const $=id=>document.getElementById(id),cfg=window.AGROVERIX_SUPABASE||{},params=new URLSearchParams(location.search);
 let client=null,session=null,farms=[],sales=[],receipts=[],ready=false,loading=false,queued=false,saving=false,generation=0,channel=null,view='sale',historyMode='company',saleId=crypto.randomUUID(),receiptId=crypto.randomUUID(),editingSale=false,editingReceipt=false,requestedOpened=false;
 let scheduledReceipts=[],schedulesReady=false,plannedReceipt=null,editingPlan=null;
+let inventoryItems=[],inventoryPurchases=[],inventoryPayments=[],scheduledPayments=[],paymentSchedulesReady=false,inventoryPaymentsReady=false,accountView='receivables';
 const num=id=>parseNumberInput($(id).value),day=value=>new Date(value+'T12:00:00').toLocaleDateString(I.locale),cents=value=>Math.round(Number(value||0)*100),key=(farm,year)=>farm+'|'+year;
 const averagePrice=value=>Number(value).toLocaleString(I.locale,{minimumFractionDigits:2,maximumFractionDigits:2});
+const debtLedger=createPaymentLedger({getClient:()=>client,refresh,getSaving:()=>saving,setSaving:value=>{saving=value;fieldsState();},onEditPurchase:p=>{location.href='alisveris-stok.html?edit='+encodeURIComponent(p.id);},onShowPayment:()=>setAccountView('debts',{writeHash:false})});
 function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 function say(id,text,error=false){$(id).textContent=text;$(id).classList.toggle('is-error',error);}
 function errorText(error){const text=error?.message||'';if(/Tahsilat,|Önce bu firma|hesabına|Tarla ve sezon/.test(text))return text;if(['42P01','42703','PGRST202','PGRST205'].includes(error?.code))return __avt("Hasat ve satış kayıt servisi henüz hazır değil. Biraz sonra yeniden dene.");return __avt("Kayıt tamamlanamadı. Bağlantını ve girdiğin bilgileri kontrol edip tekrar dene.");}
@@ -31,8 +34,17 @@ function groups({all=false}={}){
  return [...result.values()].sort((a,b)=>a.name.localeCompare(b.name,'tr'));
 }
 function fieldsState(){receiptMethod();['harvest-sale-fields','harvest-receipt-fields'].forEach(id=>$(id).disabled=!ready||saving);$('harvest-refresh').disabled=loading||saving;$('receipt-detail-buyer').disabled=!ready||saving||!groups().length;}
+function setAccountView(next,{scroll=false,writeHash=true}={}){
+ accountView=next;const debts=next==='debts';
+ $('account-tab-debts').setAttribute('aria-selected',String(debts));$('account-tab-debts').tabIndex=debts?0:-1;
+ $('account-tab-receivables').setAttribute('aria-selected',String(!debts));$('account-tab-receivables').tabIndex=debts?-1:0;
+ $('harvest-debts-panel').hidden=!debts;$('account-receivables-panel').hidden=debts;
+ if(writeHash){const u=new URL(location.href);u.hash=debts?'borclar':'alacaklar';history.replaceState(null,'',u);}
+ if(scroll)$(debts?'harvest-debts-panel':'account-receivables-panel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+}
+['debts','receivables'].forEach((mode,index)=>{const tab=$('account-tab-'+mode);tab.addEventListener('click',()=>setAccountView(mode));tab.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?'debts':e.key==='End'?'receivables':index?'debts':'receivables';setAccountView(next);$('account-tab-'+next).focus();});});
 function setView(next,{scroll=false}={}){
- view=next;['sale','receipt'].forEach(k=>{const tab=$('harvest-tab-'+k);tab.setAttribute('aria-selected',String(k===next));tab.tabIndex=k===next?0:-1;});
+ setAccountView('receivables',{writeHash:false});view=next;['sale','receipt'].forEach(k=>{const tab=$('harvest-tab-'+k);tab.setAttribute('aria-selected',String(k===next));tab.tabIndex=k===next?0:-1;});
  $('harvest-sales-panel').hidden=next!=='sale';$('harvest-receipts-panel').hidden=next!=='receipt';
  const u=new URL(location.href);u.hash=next==='receipt'?'tahsilat':'satis';history.replaceState(null,'',u);
  if(scroll)$(next==='receipt'?'harvest-receipts-panel':'harvest-sales-panel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
@@ -85,7 +97,7 @@ function renderReceiptPlans(){
 $('sale-cancel').addEventListener('click',()=>{resetSale();say('sale-status','');});
 $('receipt-cancel').addEventListener('click',()=>{resetReceipt();say('receipt-status','');});
 function options(){
- const years=seasonYears({farms,sales});
+ const years=seasonYears({farms,purchases:inventoryPurchases,sales});
  if(!years.includes(String(selectedYear)))selectedYear=String(currentReportYear());
  ['harvest-year','harvest-entry-year'].forEach(id=>{
   const select=$(id);select.replaceChildren(...years.map(y=>new Option(y,y)));select.value=String(selectedYear);
@@ -188,8 +200,14 @@ function renderCompanies(){
 }
 function render(){
  options();renderFarms();renderSales();renderCompanies();renderReceiptPlans();
- const total=activeSales().reduce((n,s)=>n+cents(s.total_amount),0),paid=activeReceipts().reduce((n,r)=>n+cents(r.amount),0);
- $('harvest-total').textContent=money(total/100);$('harvest-collected').textContent=money(paid/100);$('harvest-due').textContent=money((total-paid)/100);
+ const debtRows=seasonPurchases(inventoryPurchases,selectedYear),debtTotal=debtRows.reduce((n,p)=>n+cents(p.total_cost),0),debtPaid=debtRows.reduce((n,p)=>n+cents(p.paid_total||0),0),debtRemaining=debtTotal-debtPaid;
+ const total=activeSales().reduce((n,s)=>n+cents(s.total_amount),0),paid=activeReceipts().reduce((n,r)=>n+cents(r.amount),0),receivableRemaining=total-paid;
+ const moneyOrDash=value=>money(value/100);
+ $('account-debt-total').textContent=inventoryPaymentsReady?moneyOrDash(debtTotal):'—';$('account-debt-paid').textContent=inventoryPaymentsReady?moneyOrDash(debtPaid):'—';$('account-debt-remaining').textContent=inventoryPaymentsReady?moneyOrDash(debtRemaining):'—';
+ $('harvest-total').textContent=ready?moneyOrDash(total):'—';$('harvest-collected').textContent=ready?moneyOrDash(paid):'—';$('harvest-due').textContent=ready?moneyOrDash(receivableRemaining):'—';
+ const bothReady=ready&&inventoryPaymentsReady;
+ $('account-difference-total').textContent=bothReady?moneyOrDash(debtTotal-total):'—';$('account-difference-paid').textContent=bothReady?moneyOrDash(debtPaid-paid):'—';$('account-difference-remaining').textContent=bothReady?moneyOrDash(debtRemaining-receivableRemaining):'—';
+ debtLedger.update({session,purchases:inventoryPurchases,items:inventoryItems,payments:inventoryPayments,scheduledPayments,schedulesReady:paymentSchedulesReady,available:inventoryPaymentsReady,seasonYear:selectedYear});
  $('harvest-season-note').textContent=selectedYear+' sezonunun satışları ve bu satışlara düşen tahsilatlar gösteriliyor. Tahsilatlar firmanın en eski açık satışından başlayarak sezonlara dağıtılır.'+(receiptAllocation.unallocated.length?' Bazı tahsilatlar açık satışla eşleştirilemedi; sezon toplamlarına eklenmedi.':'');
 }
 $('receipt-buyer').addEventListener('change',()=>{$('receipt-detail-buyer').value=$('receipt-buyer').value;renderCompanies();});$('receipt-detail-buyer').addEventListener('change',renderCompanies);$('harvest-all-buyers').addEventListener('click',()=>{if(saving)return;$('receipt-detail-buyer').value='';renderCompanies();});
@@ -231,16 +249,16 @@ $('harvest-receipt-form').addEventListener('submit',async event=>{
 async function refresh(){
  if(!session||!client)return;if(loading){queued=true;return;}loading=true;fieldsState();const run=generation,uid=session.user.id;
  try{
-  const [f,s,r,scheduled]=await Promise.all([readAll(client,'farmer_farms',uid,'*,farmer_seasons(*)'),readAll(client,'farmer_harvest_sales',uid),readAll(client,'farmer_harvest_receipts',uid),readAll(client,'farmer_scheduled_receipts',uid).catch(()=>null)]);
-  if(run!==generation||session?.user.id!==uid)return;farms=f;sales=s;receipts=r;scheduledReceipts=scheduled||[];schedulesReady=scheduled!==null;receiptAllocation=allocateReceiptSeasons(sales,receipts);ready=true;if(plannedReceipt||editingPlan){const id=(plannedReceipt||editingPlan).id;if(!scheduledReceipts.some(p=>p.id===id)||receipts.some(r=>r.id===id&&!r.is_void)){resetReceipt();say('receipt-status','Vadeli kayıt başka bir işlemle güncellendi. Liste yenilendi.');}}render();say('harvest-status',__avt("Güncel hasat, satış ve tahsilat kayıtları · ")+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}));
+  const [f,s,r,scheduled,stock,paymentRows,paymentPlans]=await Promise.all([readAll(client,'farmer_farms',uid,'*,farmer_seasons(*)'),readAll(client,'farmer_harvest_sales',uid),readAll(client,'farmer_harvest_receipts',uid),readAll(client,'farmer_scheduled_receipts',uid).catch(()=>null),loadInventory(client,uid).catch(()=>null),readAll(client,'farmer_inventory_payments',uid).catch(()=>null),readAll(client,'farmer_scheduled_payments',uid).catch(()=>null)]);
+  if(run!==generation||session?.user.id!==uid)return;farms=f;sales=s;receipts=r;scheduledReceipts=scheduled||[];schedulesReady=scheduled!==null;inventoryItems=stock?.items||[];inventoryPurchases=stock?.purchases||[];inventoryPayments=paymentRows||[];scheduledPayments=paymentPlans||[];paymentSchedulesReady=paymentPlans!==null;inventoryPaymentsReady=Boolean(stock&&paymentRows!==null&&inventoryPurchases.every(p=>'paid_total' in p));receiptAllocation=allocateReceiptSeasons(sales,receipts);ready=true;if(plannedReceipt||editingPlan){const id=(plannedReceipt||editingPlan).id;if(!scheduledReceipts.some(p=>p.id===id)||receipts.some(r=>r.id===id&&!r.is_void)){resetReceipt();say('receipt-status','Vadeli kayıt başka bir işlemle güncellendi. Liste yenilendi.');}}render();say('harvest-status',__avt("Güncel hasat, satış ve tahsilat kayıtları · ")+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}));
   if(!requestedOpened){requestedOpened=true;const row=seasonRows().find(r=>r.farm.id===params.get('farm')&&(params.get('year')?Number(params.get('year'))===Number(r.season.season_year):String(r.season.season_year)===selectedYear));if(row){selectedYear=String(row.season.season_year);render();$('sale-farm').value=row.key;$('sale-filter').value=row.key;setSalesMode('farm');$('harvest-year').value=row.season.season_year;renderFarms();renderSales();}}
- }catch(error){if(run===generation){ready=false;renderReceiptPlans();say('harvest-status',errorText(error),true);}}
+ }catch(error){if(run===generation){ready=false;inventoryPaymentsReady=false;renderReceiptPlans();render();say('harvest-status',errorText(error),true);}}
  finally{loading=false;fieldsState();if(queued){queued=false;refresh();}}
 }
 function account(next){
- generation++;session=next;selectedYear=String(currentReportYear());receiptAllocation={allocated:[],unallocated:[]};ready=false;farms=[];sales=[];receipts=[];scheduledReceipts=[];schedulesReady=false;requestedOpened=false;if(channel){client.removeChannel(channel);channel=null;}
- renderReceiptPlans();options();$('receipt-detail-buyer').value='';$('sale-filter').value='';$('sale-company-filter').value='';resetSale('');resetReceipt('');renderFarms();setSalesMode('company');['harvest-total','harvest-collected','harvest-due'].forEach(id=>$(id).textContent='—');$('harvest-auth').hidden=!!next;fieldsState();say('sale-status','');say('receipt-status','');
- if(next){refresh();channel=client.channel('harvest-'+next.user.id);['farmer_harvest_sales','farmer_harvest_receipts','farmer_farms','farmer_seasons'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'user_id=eq.'+next.user.id},()=>{if(!saving)refresh();}));channel.subscribe();}
+ generation++;session=next;selectedYear=String(currentReportYear());receiptAllocation={allocated:[],unallocated:[]};ready=false;farms=[];sales=[];receipts=[];scheduledReceipts=[];schedulesReady=false;inventoryItems=[];inventoryPurchases=[];inventoryPayments=[];scheduledPayments=[];paymentSchedulesReady=false;inventoryPaymentsReady=false;requestedOpened=false;if(channel){client.removeChannel(channel);channel=null;}
+ renderReceiptPlans();options();debtLedger.update({session,purchases:inventoryPurchases,items:inventoryItems,payments:inventoryPayments,scheduledPayments,schedulesReady:paymentSchedulesReady,available:false,seasonYear:selectedYear});$('receipt-detail-buyer').value='';$('sale-filter').value='';$('sale-company-filter').value='';resetSale('');resetReceipt('');renderFarms();setSalesMode('company');['harvest-total','harvest-collected','harvest-due','account-debt-total','account-debt-paid','account-debt-remaining','account-difference-total','account-difference-paid','account-difference-remaining'].forEach(id=>$(id).textContent='—');$('harvest-auth').hidden=!!next;fieldsState();say('sale-status','');say('receipt-status','');
+ if(next){refresh();channel=client.channel('harvest-'+next.user.id);['farmer_harvest_sales','farmer_harvest_receipts','farmer_farms','farmer_seasons','farmer_inventory_items','farmer_inventory_purchases','farmer_inventory_payments','farmer_scheduled_payments'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'user_id=eq.'+next.user.id},()=>{if(!saving)refresh();}));channel.subscribe();}
  else say('harvest-status',__avt("Hasat, satış ve tahsilatlarını kaydetmek için giriş yap."));
 }
 $('harvest-refresh').addEventListener('click',()=>{if(!saving)refresh();});
@@ -248,6 +266,7 @@ const refreshVisible=()=>{if(session&&!saving&&!document.hidden)refresh();};
 window.addEventListener('focus',refreshVisible);document.addEventListener('visibilitychange',refreshVisible);let poll=setInterval(refreshVisible,30000);
 window.addEventListener('pagehide',()=>{clearInterval(poll);if(channel){client.removeChannel(channel);channel=null;}});
 window.addEventListener('pageshow',e=>{if(e.persisted){clearInterval(poll);poll=setInterval(refreshVisible,30000);account(session);}});
+setAccountView(location.hash==='#borclar'?'debts':'receivables',{writeHash:false});
 if(location.hash==='#tahsilat')setView('receipt');
 if(cfg.url&&cfg.publishableKey){client=(regionalClient||createClient(cfg.url,cfg.publishableKey));const {data,error}=await client.auth.getSession();if(error){say('harvest-status',__avt("Oturum alınamadı. Yeniden giriş yap."),true);$('harvest-auth').hidden=false;}else account(data.session);client.auth.onAuthStateChange((event,next)=>{if(['SIGNED_IN','SIGNED_OUT'].includes(event)&&session?.user.id!==next?.user.id)setTimeout(()=>account(next),0);});}
 else{say('harvest-status',__avt("Kayıt servisine bağlanılamadı."),true);$('harvest-auth').hidden=false;}
