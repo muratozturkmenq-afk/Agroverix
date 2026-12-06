@@ -206,7 +206,8 @@ function render(){
  $('account-debt-total').textContent=inventoryPaymentsReady?moneyOrDash(debtTotal):'—';$('account-debt-paid').textContent=inventoryPaymentsReady?moneyOrDash(debtPaid):'—';$('account-debt-remaining').textContent=inventoryPaymentsReady?moneyOrDash(debtRemaining):'—';
  $('harvest-total').textContent=ready?moneyOrDash(total):'—';$('harvest-collected').textContent=ready?moneyOrDash(paid):'—';$('harvest-due').textContent=ready?moneyOrDash(receivableRemaining):'—';
  const bothReady=ready&&inventoryPaymentsReady;
- $('account-difference-total').textContent=bothReady?moneyOrDash(debtTotal-total):'—';$('account-difference-paid').textContent=bothReady?moneyOrDash(debtPaid-paid):'—';$('account-difference-remaining').textContent=bothReady?moneyOrDash(debtRemaining-receivableRemaining):'—';
+ const showDifference=(id,value)=>{const field=$(id);field.textContent=bothReady?moneyOrDash(value):'—';field.classList.toggle('is-positive',bothReady&&value>=0);field.classList.toggle('is-negative',bothReady&&value<0);};
+ showDifference('account-difference-total',total-debtTotal);showDifference('account-difference-paid',paid-debtPaid);showDifference('account-difference-remaining',receivableRemaining-debtRemaining);
  debtLedger.update({session,purchases:inventoryPurchases,items:inventoryItems,payments:inventoryPayments,scheduledPayments,schedulesReady:paymentSchedulesReady,available:inventoryPaymentsReady,seasonYear:selectedYear});
  $('harvest-season-note').textContent=selectedYear+' sezonunun satışları ve bu satışlara düşen tahsilatlar gösteriliyor. Tahsilatlar firmanın en eski açık satışından başlayarak sezonlara dağıtılır.'+(receiptAllocation.unallocated.length?' Bazı tahsilatlar açık satışla eşleştirilemedi; sezon toplamlarına eklenmedi.':'');
 }
