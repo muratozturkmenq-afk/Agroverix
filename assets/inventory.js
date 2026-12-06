@@ -8,7 +8,7 @@ import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2
 import {bindNumberInput,parseNumberInput,setNumberInputValue} from './number-input.js?v=international-v1';
 import {units,fmt,money,converted,loadInventory,readAll,today,stockError} from './inventory-data.js?v=currency-symbol-v1';
 import {createPaymentLedger} from './inventory-payments.js?v=currency-symbol-v1';
-import {showInventoryView} from './inventory-views.js?v=page-reorg-v2';
+import {showInventoryView} from './inventory-views.js?v=masraflar-borc-alacak-v1';
 
 import {currentReportYear,seasonYears,seasonPurchases,purchaseYear} from './season-scope.js?v=season-scope-v1';
 let selectedSeason=currentReportYear();
@@ -106,13 +106,13 @@ form.addEventListener('submit',async event=>{
  if(old&&Math.round(total*100)<Math.round(Number(old.paid_total||0)*100)){message(__avt("Masraf bedeli kaydedilmiş ödemelerden az olamaz. Önce ödeme kayıtlarını kontrol et."),true,$('#purchase-status'));return;}
  const payload={id:$('#purchase-id').value||null,item_id:item?.id||null,name:$('#purchase-name').value.trim(),brand:service?(priorItem?.brand??$('#purchase-brand').value.trim()):$('#purchase-brand').value.trim(),category:$('#purchase-category').value,supplier:(service?$('#purchase-brand'):$('#purchase-supplier')).value.trim(),purchase_date:$('#purchase-date').value,purchased_quantity:q,purchased_unit:$('#purchase-unit').value,package_quantity:pq,package_unit:pack?$('#purchase-package-unit').value:null,total_cost:Number(total.toFixed(2)),notes:$('#purchase-note').value.trim()};
  saving=true;$('#purchase-save').disabled=true;message(__avt("Masraf ve stok kaydediliyor…"),false,$('#purchase-status'));
- try{const {data,error}=paymentsReady?await client.rpc('agroverix_save_purchase_and_payment',{p_purchase:payload,p_payment:null,p_request_id:purchaseRequestId}):await client.rpc('agroverix_save_inventory_purchase',{p_purchase:payload});if(error)throw error;resetForm();message(__avt("Masraf kaydedildi. Ödeme girmek için Ödeme Girişi düğmesini seç."),false,$('#purchase-status'));await refresh();if(data)ledger.selectPurchase(data);}
+ try{const {data,error}=paymentsReady?await client.rpc('agroverix_save_purchase_and_payment',{p_purchase:payload,p_payment:null,p_request_id:purchaseRequestId}):await client.rpc('agroverix_save_inventory_purchase',{p_purchase:payload});if(error)throw error;resetForm();message(__avt("Masraf kaydedildi. Ödeme girişi için Borç & Alacak sayfasını aç."),false,$('#purchase-status'));await refresh();}
  catch(error){message(stockError(error),true,$('#purchase-status'));}
  finally{saving=false;$('#purchase-save').disabled=false;}
 });
 async function removePurchase(p,button){
  if(saving||!session)return;
- if(Number(p.paid_total||0)>0){ledger.selectPurchase(p.id);showInventoryView('payment',{scroll:true});ledger.notify(__avt("Bu masrafta ödeme kayıtları var. Masrafı silmeden önce ilgili ödemeleri kontrol et."));return;}
+ if(Number(p.paid_total||0)>0){location.href='hasat-satis.html#borclar';return;}
  if(!confirm(__avt("Bu masraf kaydı silinsin mi? Alınan miktar stoktan çıkarılır. Tarlalarda kullanılmış stok eksiye düşürülemez.")))return;
  saving=true;button.disabled=true;
  try{const {error}=await client.from('farmer_inventory_purchases').delete().eq('id',p.id).eq('user_id',session.user.id).select('id').single();if(error)throw error;if($('#purchase-id').value===p.id)resetForm();await refresh();message(__avt("Masraf silindi, stok güncellendi."));}
@@ -151,8 +151,8 @@ function renderPurchases(){
  rows.slice().sort((a,b)=>b.purchase_date.localeCompare(a.purchase_date)||a.id.localeCompare(b.id)).forEach(p=>{
   const item=items.find(i=>i.id===p.item_id),card=el('article',undefined,'purchase-list-card');card.append(el('h3',item?(expenseService(item)?item.name:itemLabel(item)):__avt("Ürün bilgisi bulunamadı")),el('p',categoryLabel(item?.category)),el('p',(expenseService(item)?__avt("Firma Adı: "):__avt("Bayi Adı: "))+p.supplier),el('p',__avt("Masraf Tarihi: ")+date(p.purchase_date)),el('p',__avt("Alınan Miktar: ")+fmt(p.purchased_quantity)+' '+I.t(p.purchased_unit)+(p.package_quantity?' × '+fmt(p.package_quantity)+' '+p.package_unit:'')),el('strong',money(p.total_cost)));
   if(paymentsReady)card.append(el('p',__avt("Ödenen: ")+money(p.paid_total)+__avt(" · Kalan Borç: ")+money((Math.round(Number(p.total_cost)*100)-Math.round(Number(p.paid_total)*100))/100)));
-  const actions=el('div',undefined,'stock-row-actions'),remove=button('Sil',()=>removePurchase(p,remove)),pay=button(__avt("Ödeme Girişi"),()=>{ledger.selectPurchase(p.id);showInventoryView('payment',{scroll:true});});pay.disabled=!paymentsReady;
-  actions.append(button(__avt("Masrafı Düzenle"),()=>editPurchase(p)),pay,remove);card.append(actions);list.append(card);
+  const actions=el('div',undefined,'stock-row-actions'),remove=button('Sil',()=>removePurchase(p,remove)),account=button(__avt("Borç & Alacak"),()=>{location.href='hasat-satis.html#borclar';});
+  actions.append(button(__avt("Masrafı Düzenle"),()=>editPurchase(p)),account,remove);card.append(actions);list.append(card);
  });
  $('#purchase-history-empty').hidden=rows.length>0;$('#purchase-history-empty').textContent=purchases.length?__avt("Seçimine uygun masraf bulunamadı."):__avt("Seçilen sezonda masraf kaydı yok.");
 }
