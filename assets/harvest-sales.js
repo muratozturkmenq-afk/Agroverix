@@ -8,7 +8,7 @@ import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2
 import {bindNumberInput,parseNumberInput,setNumberInputValue} from './number-input.js?v=international-v1';
 import {loadInventory,readAll,fmt,money,today} from './inventory-data.js?v=currency-symbol-v1';
 import {currentReportYear,seasonYears,seasonPurchases,allocateReceiptSeasons} from './season-scope.js?v=season-scope-v1';
-import {createPaymentLedger} from './inventory-payments-shared.js?v=account-overview-v1';
+import {createPaymentLedger} from './inventory-payments-shared.js?v=account-overview-v2';
 let selectedYear=currentReportYear(),receiptAllocation={allocated:[],unallocated:[]};
 const $=id=>document.getElementById(id),cfg=window.AGROVERIX_SUPABASE||{},params=new URLSearchParams(location.search);
 let client=null,session=null,farms=[],sales=[],receipts=[],ready=false,loading=false,queued=false,saving=false,generation=0,channel=null,view='sale',historyMode='company',saleId=crypto.randomUUID(),receiptId=crypto.randomUUID(),editingSale=false,editingReceipt=false,requestedOpened=false;
