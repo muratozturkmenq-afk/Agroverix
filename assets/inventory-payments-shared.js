@@ -15,7 +15,7 @@ function button(text,action){const b=el('button',text,'inventory-button');b.type
 function message(text,error=false){$('#payment-status').textContent=text;$('#payment-status').classList.toggle('is-error',error);}
 export function createPaymentLedger({getClient,refresh,getSaving,setSaving,onEditPurchase,onShowPayment=()=>{}}){
  let seasonYear=null,session=null,purchases=[],items=[],payments=[],available=false,requestId=crypto.randomUUID(),editing=null,planned=null,planEditing=null,scheduledPayments=[],schedulesReady=false;
- const form=$('#payment-form'),select=$('#payment-purchase');
+ const form=$('#payment-form'),select=$('#payment-purchase'),detailSelect=$('#supplier-detail-filter');
  bindNumberInput($('#payment-amount'),{maximumFractionDigits:2});$('#payment-date').value=today();
  const name=p=>{const item=items.find(i=>i.id===p.item_id);return item?item.name+(item.brand?' · '+item.brand:''):__avt("Masraf");};
  const debt=p=>Math.max(0,cents(p.total_cost)-cents(p.paid_total))/100;
@@ -25,11 +25,14 @@ export function createPaymentLedger({getClient,refresh,getSaving,setSaving,onEdi
  }
  function selected(){return suppliers().find(g=>g.key===select.value);}
  function options(preferred){
-  const previous=preferred??select.value,groups=suppliers();
+  const previous=preferred??select.value,detailPrevious=detailSelect.value,groups=suppliers();
   select.replaceChildren(new Option(groups.length?__avt("Bayi/firma seç"):__avt("Önce masraf kaydet"),''));
   groups.forEach(g=>select.add(new Option(g.name+__avt(" · Kalan ")+money((g.total-g.paid)/100),g.key)));
   if(groups.some(g=>g.key===previous))select.value=previous;
-  select.disabled=Boolean(editing||planned||planEditing);
+  detailSelect.replaceChildren(new Option(groups.length?__avt("Bayi seç"):__avt("Önce masraf kaydet"),''));
+  groups.forEach(g=>detailSelect.add(new Option(g.name,g.key)));
+  if(groups.some(g=>g.key===detailPrevious))detailSelect.value=detailPrevious;
+  select.disabled=Boolean(editing||planned||planEditing);detailSelect.disabled=!available||!groups.length;
  }
  function reset(preferred=''){
   form.reset();editing=null;planned=null;planEditing=null;$('#payment-method').value='cash';$('#payment-id').value='';requestId=crypto.randomUUID();$('#payment-date').value=today();
@@ -88,7 +91,7 @@ export function createPaymentLedger({getClient,refresh,getSaving,setSaving,onEdi
   return [...result.values()].sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
  }
  function open(group,record){
-  reset(group.key);onShowPayment();
+  reset(group.key);detailSelect.value=group.key;onShowPayment();
   if(record){record=paymentGroups(suppliers().find(g=>g.key===group.key)).find(r=>r.id===record.id)||record;editing=record;$('#payment-id').value=record.id;setNumberInputValue($('#payment-amount'),record.amount/100);$('#payment-date').value=record.date;$('#payment-note').value=record.notes;$('#payment-title').textContent=__avt("Ödemeyi Düzenle");$('#payment-save').textContent=__avt("Değişiklikleri Kaydet →");$('#payment-cancel').hidden=false;options(group.key);}
   paymentMethod();render();message(record?__avt("Kaydettiğinde ödeme ve bayi borcu birlikte güncellenir."):__avt("Ödenen tutarı ve tarihi gir."));form.scrollIntoView({behavior:'smooth',block:'center'});
  }
@@ -105,18 +108,18 @@ export function createPaymentLedger({getClient,refresh,getSaving,setSaving,onEdi
  function metrics(parent,values){const row=el('div',undefined,'ledger-amounts');values.forEach(([label,value])=>{const item=el('div');item.append(el('span',label),el('b',value));row.append(item);});parent.append(row);}
  function render(){
   renderPlans();const supplierList=$('#supplier-balances'),list=$('#purchase-ledger');supplierList.replaceChildren();list.replaceChildren();
-  const groups=suppliers(seasonPurchases(purchases,seasonYear)),group=groups.find(g=>g.key===select.value),entryGroup=selected();
-  $('#supplier-title').textContent=group?group.name+__avt(" · Bayi Hesabı"):__avt("Bayi Hesapları");
+  const groups=suppliers(seasonPurchases(purchases,seasonYear)),group=groups.find(g=>g.key===detailSelect.value),entryGroup=selected();
+  $('#supplier-title').textContent=__avt("Bayi Hesapları");
   $('#dealer-detail-title').textContent=group?group.name+__avt(" · Masraflar ve Ödemeler"):__avt("Bayi Masrafları ve Ödemeleri");
   $('#payment-dealer-hint').textContent=entryGroup?'Tüm sezonlardaki kalan borç: '+money((entryGroup.total-entryGroup.paid)/100)+'. Ödeme en eski açık masraftan başlayarak dağıtılır. Sağdaki kayıtlar '+seasonYear+' sezonunun masraflarına aittir.':__avt("Bayi/firma seçtiğinde masrafları sağ tarafta görünür.");
   if(!available){$('#supplier-empty').hidden=false;$('#ledger-empty').hidden=false;return;}
-  (group?[group]:groups).forEach(g=>{
-   const row=button('',()=>{if(editing||planned||planEditing)return;select.value=g.key;render();});row.classList.add('dealer-balance-row');row.setAttribute('aria-label',g.name+__avt(" bayi detayları"));row.setAttribute('aria-pressed',String(group?.key===g.key));
+  groups.forEach(g=>{
+   const row=el('div',undefined,'dealer-balance-row');
    const label=el('span',undefined,'dealer-name');label.append(el('small',__avt("Bayi Adı")),el('strong',g.name));row.append(label);
    [[__avt("Toplam Alışveriş"),g.total],[__avt("Toplam Ödenen"),g.paid],[__avt("Kalan"),g.total-g.paid]].forEach(([caption,value])=>{const cell=el('span');cell.append(el('small',caption),el('b',money(value/100)));row.append(cell);});supplierList.append(row);
   });
   $('#supplier-empty').hidden=groups.length>0;
-  $('#ledger-empty').hidden=Boolean(group);$('#ledger-empty').textContent=__avt("Bir bayi/firma seçerek o bayiden yapılan masrafları ve ödemelerini görebilirsin.");
+  $('#ledger-empty').hidden=Boolean(group);$('#ledger-empty').textContent=__avt("Alışveriş ve ödeme ayrıntısı için yukarıdan bayi seç.");
   if(!group)return;
   const filter=$('#ledger-filter').value,rows=group.rows.filter(p=>filter==='all'||(filter==='unpaid'?debt(p)>0:debt(p)===0)).sort((a,b)=>a.purchase_date.localeCompare(b.purchase_date)||a.id.localeCompare(b.id));
   rows.forEach(p=>{
@@ -137,7 +140,7 @@ export function createPaymentLedger({getClient,refresh,getSaving,setSaving,onEdi
   });
   if(!records.length)history.append(el('p',__avt("Bu bayi için henüz ödeme kaydı yok."),'payment-help'));list.append(history);
  }
- select.addEventListener('change',render);
+ select.addEventListener('change',render);detailSelect.addEventListener('change',render);
  $('#payment-cancel').addEventListener('click',()=>{reset(select.value);render();message('');});
  $('#ledger-filter').addEventListener('change',render);
  form.addEventListener('submit',async event=>{
