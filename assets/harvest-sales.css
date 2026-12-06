@@ -56,3 +56,6 @@
 .account-overview-row.is-difference{background:#eef0e7}
 .account-overview-row.is-difference b{color:#496832}
 @media(max-width:700px){.account-overview{padding:8px;gap:7px}.account-overview-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 7px;padding:10px}.account-overview-row h2{grid-column:1/-1;font-size:15px}.account-overview-row span{font-size:11px}.account-overview-row b{font-size:14px;line-height:1.25}}
+
+.supplier-detail-picker{margin:12px 0 16px}
+.harvest-page .dealer-balance-row{border:1px solid var(--line-l);border-radius:9px}
