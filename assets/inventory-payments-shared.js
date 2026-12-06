@@ -25,14 +25,14 @@ export function createPaymentLedger({getClient,refresh,getSaving,setSaving,onEdi
  }
  function selected(){return suppliers().find(g=>g.key===select.value);}
  function options(preferred){
-  const previous=preferred??select.value,detailPrevious=detailSelect.value,groups=suppliers();
+  const previous=preferred??select.value,detailPrevious=detailSelect.value,groups=suppliers(),detailGroups=suppliers(seasonPurchases(purchases,seasonYear));
   select.replaceChildren(new Option(groups.length?__avt("Bayi/firma seç"):__avt("Önce masraf kaydet"),''));
   groups.forEach(g=>select.add(new Option(g.name+__avt(" · Kalan ")+money((g.total-g.paid)/100),g.key)));
   if(groups.some(g=>g.key===previous))select.value=previous;
-  detailSelect.replaceChildren(new Option(groups.length?__avt("Bayi seç"):__avt("Önce masraf kaydet"),''));
-  groups.forEach(g=>detailSelect.add(new Option(g.name,g.key)));
-  if(groups.some(g=>g.key===detailPrevious))detailSelect.value=detailPrevious;
-  select.disabled=Boolean(editing||planned||planEditing);detailSelect.disabled=!available||!groups.length;
+  detailSelect.replaceChildren(new Option(detailGroups.length?__avt("Bayi seç"):__avt("Bu sezonda bayi yok"),''));
+  detailGroups.forEach(g=>detailSelect.add(new Option(g.name,g.key)));
+  if(detailGroups.some(g=>g.key===detailPrevious))detailSelect.value=detailPrevious;
+  select.disabled=Boolean(editing||planned||planEditing);detailSelect.disabled=!available||!detailGroups.length;
  }
  function reset(preferred=''){
   form.reset();editing=null;planned=null;planEditing=null;$('#payment-method').value='cash';$('#payment-id').value='';requestId=crypto.randomUUID();$('#payment-date').value=today();
