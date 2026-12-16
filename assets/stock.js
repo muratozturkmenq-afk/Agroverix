@@ -104,7 +104,7 @@ function syncLossFields(){
    unitSelect.value=compatibleUnits(item.base_unit).includes(prior)?prior:item.base_unit;unitSelect.dataset.itemId=item.id;
   }
   unitSelect.disabled=!canEdit;
-  available.textContent=__avt("Mevcut stok: ")+fmt(item.stock_quantity)+' '+I.t(item.base_unit);
+  const shownUnit=unitSelect.value||item.base_unit,factor=units[shownUnit]?.[1]||1;available.textContent=__avt("Mevcut stok: ")+fmt(Number(item.stock_quantity)/factor)+' '+I.t(shownUnit);
  }else{
   unitSelect.replaceChildren(new Option(__avt("Önce ürün seç"),""));unitSelect.value="";unitSelect.dataset.itemId="";
   unitSelect.disabled=true;available.textContent=__avt("Stoktan düşmek için önce ürünü seç.");
