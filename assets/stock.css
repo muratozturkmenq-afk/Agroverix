@@ -28,3 +28,27 @@
 .stock-lot>.stock-single-purchase>.stock-quantity-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .stock-purchase-totals>.stock-quantity-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:600px){.stock-lot>.stock-single-purchase>.stock-quantity-grid,.stock-purchase-totals>.stock-quantity-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.stock-loss-section{margin:0 0 22px;padding:20px;border:1px solid var(--line-l);border-radius:14px;background:#fffef9;color:var(--ink)}
+.stock-loss-heading h3{font:750 22px/1.3 Archivo,sans-serif;margin:4px 0}
+.stock-loss-heading p{margin:6px 0 0;color:var(--muted-l);line-height:1.6;font-size:14px}
+.stock-loss-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin-top:18px}
+.stock-loss-form .profile-field{min-width:0}
+.stock-loss-form .profile-field label{display:block;font-size:14px;font-weight:700;margin-bottom:7px}
+.stock-loss-form input,.stock-loss-form select,.stock-loss-form textarea{width:100%;box-sizing:border-box}
+.stock-loss-form .wide{grid-column:1/-1}
+.stock-loss-available{font-size:13px;color:var(--leaf);font-weight:700;margin:-7px 0 0}
+.stock-loss-submit{justify-self:start;min-width:170px}
+.stock-loss-history{border-top:1px solid var(--line-l);margin-top:20px;padding-top:16px}
+.stock-loss-history>h4,.stock-product-body>h4{font:750 17px/1.4 Archivo,sans-serif;margin:0 0 10px}
+.stock-loss-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stock-loss-entry,.stock-loss-detail{min-width:0;border:1px solid var(--line-l);border-radius:9px;padding:12px;background:var(--cotton)}
+.stock-loss-entry-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.stock-loss-entry-top strong,.stock-loss-entry-top b{overflow-wrap:anywhere}
+.stock-loss-entry time{display:block;color:var(--muted-l);font-size:13px;margin-top:6px}
+.stock-loss-entry p,.stock-loss-detail p{font-size:14px;line-height:1.5;margin:7px 0 0;overflow-wrap:anywhere}
+.stock-loss-empty{font-size:14px;color:var(--muted-l)}
+.stock-loss-detail-list{display:grid;gap:9px}
+.stock-product-body>.stock-loss-detail-list{margin-bottom:20px}
+.stock-loss-detail b{font-size:14px}
+@media(max-width:600px){.stock-loss-section{padding:16px 12px}.stock-loss-form,.stock-loss-list{grid-template-columns:1fr}.stock-loss-form .wide{grid-column:auto}.stock-loss-submit{width:100%}}
