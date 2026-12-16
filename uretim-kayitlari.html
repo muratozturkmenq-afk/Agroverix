@@ -102,8 +102,9 @@
  <p id="inventory-status" class="inventory-status" role="status" aria-live="polite" data-i18n="Stokların yükleniyor…">Stokların yükleniyor…</p>
  <section class="inventory-stock" aria-labelledby="stock-title"><div class="inventory-section-head stock-head"><div><span class="profile-kicker" data-i18n="ÜRÜN BAZINDA TAKİP">ÜRÜN BAZINDA TAKİP</span><h2 id="stock-title" data-i18n="Stoklarım">Stoklarım</h2></div><div class="stock-total-value"><span>Toplam Stok Tutarı</span><strong id="stock-total-value">—</strong><small>Kalan ürünlerin alım maliyeti</small></div><button id="inventory-refresh" class="inventory-button" type="button" data-i18n="Yenile ↻">Yenile ↻</button></div><p class="stock-view-hint" data-i18n="Alımları tarih ve giriş birimiyle gör. Alım satırına dokunarak hangi tarlada kullanıldığını açabilirsin.">Alımları tarih ve giriş birimiyle gör. Alım satırına dokunarak hangi tarlada kullanıldığını açabilirsin.</p><section class="stock-loss-section" aria-labelledby="stock-loss-title">
  <div class="stock-loss-heading"><div><span class="profile-kicker" data-i18n="STOK DÜZELTME">STOK DÜZELTME</span><h3 id="stock-loss-title" data-i18n="Stoktan Düşme">Stoktan Düşme</h3><p data-i18n="Tarlada kullanılmayan, bozulan, dökülen veya zarar gören ürünleri stoktan düş.">Tarlada kullanılmayan, bozulan, dökülen veya zarar gören ürünleri stoktan düş.</p></div></div>
- <button id="stock-loss-toggle" class="inventory-button stock-loss-toggle" type="button" aria-expanded="false" aria-controls="stock-loss-form" data-i18n="Stoktan Düşme Ekle">Stoktan Düşme Ekle</button>
- <form id="stock-loss-form" class="stock-loss-form" hidden>
+ <button id="stock-loss-toggle" class="inventory-button stock-loss-toggle" type="button" aria-expanded="false" aria-controls="stock-loss-content" data-i18n="Stoktan Çıkış">Stoktan Çıkış</button>
+ <div id="stock-loss-content" hidden>
+ <form id="stock-loss-form" class="stock-loss-form">
   <div class="profile-field"><label for="stock-loss-date" data-i18n="Tarih">Tarih</label><input id="stock-loss-date" type="date" required></div>
   <div class="profile-field"><label for="stock-loss-product" data-i18n="Ürün Adı">Ürün Adı</label><select id="stock-loss-product" required><option value="" data-i18n="Ürün seç">Ürün seç</option></select></div>
   <div class="profile-field"><label for="stock-loss-quantity" data-i18n="Miktar">Miktar</label><input id="stock-loss-quantity" type="number" inputmode="decimal" min="0.000001" step="any" placeholder="Miktar" required data-i18n-placeholder="Miktar"></div>
@@ -113,6 +114,7 @@
   <button id="stock-loss-submit" class="inventory-button stock-loss-submit wide" type="submit" disabled data-i18n="Stoktan Düş">Stoktan Düş</button>
  </form>
  <div class="stock-loss-history"><h4 data-i18n="Stoktan Düşme Kayıtları">Stoktan Düşme Kayıtları</h4><div id="stock-loss-list" class="stock-loss-list"></div><p id="stock-loss-empty" class="stock-loss-empty" data-i18n="Henüz stoktan düşme kaydı yok.">Henüz stoktan düşme kaydı yok.</p></div>
+ </div>
  </section>
  <div class="profile-field inventory-search"><label for="inventory-search" data-i18n="Ürün, Firma veya Bayi Ara">Ürün, Firma veya Bayi Ara</label><input id="inventory-search" type="search" placeholder="Stokta ara…" data-i18n-placeholder="Stokta ara…"></div><div id="stock-panel-product"><div id="stock-list" class="stock-product-list"></div><div id="stock-empty" class="inventory-empty" hidden><span aria-hidden="true">＋</span><h3 data-i18n="Henüz stok ürünü yok">Henüz stok ürünü yok</h3><p data-i18n="Masraflarını kaydettiğinde ürünlerin ve kalan miktarları burada görünür.">Masraflarını kaydettiğinde ürünlerin ve kalan miktarları burada görünür.</p><a class="inventory-button stock-empty-link" href="alisveris-stok.html" data-i18n="Masraf ve Ödeme →">Masraf ve Ödeme →</a></div></div>
  <details id="unlinked-section" class="inventory-unlinked" hidden><summary data-i18n="Önceki Uygulamaları Stokla Eşleştir">Önceki Uygulamaları Stokla Eşleştir</summary><p data-i18n="Önceki uygulamaları doğru ürünle eşleştir. Eşleştirilen miktar stoktan düşer. Makine ve işçilik bu listeye dahil değildir.">Önceki uygulamaları doğru ürünle eşleştir. Eşleştirilen miktar stoktan düşer. Makine ve işçilik bu listeye dahil değildir.</p><div id="unlinked-list"></div></details></section>
@@ -123,5 +125,5 @@
 <script type="module" src="assets/regional-boot.js?v=stable-tr-v1"></script>
 <footer class="site-contact-footer"><p class="site-contact-line"><span>İletişim:</span> <a href="mailto:agroverixinfo@gmail.com">agroverixinfo@gmail.com</a></p></footer>
 <script defer src="assets/agri-support.js?v=greeting-v1"></script>
-<script type="module" src="assets/application-panels.js?v=stock-writeoff-v3"></script></body>
+<script type="module" src="assets/application-panels.js?v=stock-writeoff-v4"></script></body>
 </html>
