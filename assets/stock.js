@@ -202,13 +202,18 @@ async function refresh(){
  finally{loading=false;$('#inventory-refresh').disabled=false;if(queued){queued=false;refresh();}}
 }
 function account(next){
- generation++;if(channel){client.removeChannel(channel);channel=null;}session=next;items=[];purchases=[];operations=[];farms=[];losses=[];ready=false;expanded.clear();unlinkedChoices.clear();$('#stock-list').replaceChildren();$('#unlinked-list').replaceChildren();$('#unlinked-section').hidden=true;$('#stock-empty').hidden=true;$('#inventory-search').value='';$('#inventory-auth').hidden=Boolean(session);$('#stock-total-value').textContent='—';renderLossSection();
+ generation++;if(channel){client.removeChannel(channel);channel=null;}session=next;items=[];purchases=[];operations=[];farms=[];losses=[];ready=false;expanded.clear();unlinkedChoices.clear();$('#stock-list').replaceChildren();$('#unlinked-list').replaceChildren();$('#unlinked-section').hidden=true;$('#stock-empty').hidden=true;$('#inventory-search').value='';$('#inventory-auth').hidden=Boolean(session);$('#stock-total-value').textContent='—';$('#stock-loss-form').reset();$('#stock-loss-form').hidden=true;$('#stock-loss-toggle').setAttribute('aria-expanded','false');$('#stock-loss-date').value=today();$('#stock-loss-unit').dataset.itemId="";renderLossSection();
  if(!session){message(__avt("Stoklarını görmek için hesabına giriş yap."));return;}
  message(__avt("Stokların yükleniyor…"));refresh();channel=client.channel('stock-'+session.user.id);['farmer_inventory_items','farmer_inventory_purchases','farmer_operations','farmer_inventory_adjustments','farmer_farms','farmer_seasons'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'user_id=eq.'+session.user.id},()=>{if(!saving)refresh();}));channel.subscribe();
 }
 $('#stock-loss-product').addEventListener('change',syncLossFields);
 ['#stock-loss-date','#stock-loss-quantity','#stock-loss-unit','#stock-loss-reason'].forEach(selector=>$(selector).addEventListener('input',syncLossFields));
 $('#stock-loss-unit').addEventListener('change',syncLossFields);
+$('#stock-loss-toggle').addEventListener('click',()=>{
+ const form=$('#stock-loss-form'),open=form.hidden;
+ form.hidden=!open;$('#stock-loss-toggle').setAttribute('aria-expanded',String(open));
+ if(open)$('#stock-loss-date').focus();
+});
 $('#stock-loss-form').addEventListener('submit',async event=>{
  event.preventDefault();if(saving||!client||!session||!ready)return;
  const item=items.find(entry=>entry.id===$('#stock-loss-product').value),quantity=Number($('#stock-loss-quantity').value),unit=$('#stock-loss-unit').value,amount=converted(quantity,unit);
@@ -219,7 +224,7 @@ $('#stock-loss-form').addEventListener('submit',async event=>{
  try{
   const {error}=await client.from('farmer_inventory_adjustments').insert(payload);
   if(error)throw error;
-  $('#stock-loss-form').reset();$('#stock-loss-date').value=today();$('#stock-loss-unit').dataset.itemId="";
+  $('#stock-loss-form').reset();$('#stock-loss-form').hidden=true;$('#stock-loss-toggle').setAttribute('aria-expanded','false');$('#stock-loss-date').value=today();$('#stock-loss-unit').dataset.itemId="";
   await refresh();message(__avt("Stoktan düşme kaydedildi. Stok miktarı güncellendi."));
  }catch(error){message(stockError(error),true);}
  finally{saving=false;syncLossFields();}
