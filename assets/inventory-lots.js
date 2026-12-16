@@ -2,8 +2,8 @@ import {categoryKind} from './expense-categories.js?v=international-v1';
 import {units,usedQuantity} from './inventory-data.js?v=currency-symbol-v1';
 export function purchaseFactor(p){const q=Number(p.purchased_quantity),base=Number(p.quantity);if(q>0&&base>0)return base/q;const pack=['torba','şişe'].includes(p.purchased_unit);return usedQuantity(1,p.purchased_unit,pack?p.package_quantity:null,p.package_unit);}
 export function displayPurchaseQuantity(p,base){const factor=purchaseFactor(p);return factor>0?Number(base)/factor:null;}
-export function inventoryLots(purchases,operations,{excludeOperationId=null,asOfDate=null}={}){
- const lots=purchases.map(p=>({...p,used:0,explicitUsed:0,legacyUsed:0,remaining:Number(p.quantity),uses:[]}));
+export function inventoryLots(purchases,operations,{excludeOperationId=null,asOfDate=null,adjustments=[]}={}){
+ const lots=purchases.map(p=>({...p,used:0,explicitUsed:0,legacyUsed:0,adjustedLoss:0,remaining:Number(p.quantity),uses:[],losses:[]}));
  const byId=new Map(lots.map(p=>[p.id,p])),byItem=new Map(),legacy=new Map();
  for(const lot of lots){const group=byItem.get(lot.item_id)||[];group.push(lot);byItem.set(lot.item_id,group);}
  for(const r of operations){
@@ -16,9 +16,11 @@ export function inventoryLots(purchases,operations,{excludeOperationId=null,asOf
  for(const [itemId,group] of byItem){
   group.sort((a,b)=>a.purchase_date.localeCompare(b.purchase_date)||String(a.created_at||'').localeCompare(String(b.created_at||''))||a.id.localeCompare(b.id));
   for(const lot of group)lot.remaining=Math.max(0,Number(lot.quantity)-lot.explicitUsed);
-  const old=(legacy.get(itemId)||[]).sort((a,b)=>a.operation_date.localeCompare(b.operation_date)||String(a.created_at||'').localeCompare(String(b.created_at||''))||a.id.localeCompare(b.id));
-  for(const r of old){let left=Number(r.inventory_quantity);for(const lot of group){if(left<=.0000001)break;const q=Math.min(left,lot.remaining);if(q<=0)continue;lot.legacyUsed+=q;lot.remaining=Math.max(0,lot.remaining-q);lot.uses.push({record:r,quantity:q,legacy:true});left-=q;}}
-  for(const lot of group){lot.used=lot.explicitUsed+lot.legacyUsed;lot.remaining=Math.max(0,Number(lot.quantity)-lot.used);}
+  const old=(legacy.get(itemId)||[]).map(record=>({kind:'use',date:record.operation_date,id:record.id,record,quantity:Number(record.inventory_quantity)}));
+  const lossesForItem=adjustments.filter(record=>record.item_id===itemId&&(!asOfDate||record.adjustment_date<=asOfDate)).map(record=>({kind:'loss',date:record.adjustment_date,id:record.id,record,quantity:Number(record.stock_quantity)}));
+  const events=[...old,...lossesForItem].sort((a,b)=>a.date.localeCompare(b.date)||String(a.record.created_at||'').localeCompare(String(b.record.created_at||''))||String(a.id).localeCompare(String(b.id)));
+  for(const event of events){let left=event.quantity;for(const lot of group){if(left<=.0000001)break;const q=Math.min(left,lot.remaining);if(q<=0)continue;if(event.kind==='loss'){lot.adjustedLoss+=q;lot.losses.push({record:event.record,quantity:q});}else{lot.legacyUsed+=q;lot.uses.push({record:event.record,quantity:q,legacy:true});}lot.remaining=Math.max(0,lot.remaining-q);left-=q;}}
+  for(const lot of group){lot.used=lot.explicitUsed+lot.legacyUsed;lot.remaining=Math.max(0,Number(lot.quantity)-lot.used-lot.adjustedLoss);}
  }
  return lots;
 }
