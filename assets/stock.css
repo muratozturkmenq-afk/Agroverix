@@ -52,3 +52,5 @@
 .stock-product-body>.stock-loss-detail-list{margin-bottom:20px}
 .stock-loss-detail b{font-size:14px}
 @media(max-width:600px){.stock-loss-section{padding:16px 12px}.stock-loss-form,.stock-loss-list{grid-template-columns:1fr}.stock-loss-form .wide{grid-column:auto}.stock-loss-submit{width:100%}}
+
+.stock-loss-toggle{margin-top:16px;min-height:46px;font-weight:750}
