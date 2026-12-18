@@ -167,10 +167,64 @@ function renderProducts(tracked,query){
  });
  if(ready&&tracked.length&&!selected.length)list.append(el('p',__avt("Aramana uygun ürün, firma veya bayi bulunamadı."),'inventory-empty'));
 }
+function stockSnapshot(){
+ const lots=inventoryLots(purchases,operations,{adjustments:losses}),totalExpense=purchases.reduce((sum,row)=>sum+Number(row.total_cost||0),0),totalStockValue=stockValuation(lots,items),physical=item=>item&&categoryKind(item.category)!=='service'&&!(item.category==='fuel'&&item.base_unit==='adet');
+ const lossValue=lots.reduce((sum,lot)=>{const item=items.find(candidate=>candidate.id===lot.item_id);if(!physical(item)||!(Number(lot.quantity)>0))return sum;const unitCost=Number(lot.total_cost||0)/Number(lot.quantity);return sum+lot.losses.reduce((part,loss)=>part+Number(loss.quantity||0)*unitCost,0);},0);
+ const quantityByUnit=new Map();
+ losses.forEach(record=>{const item=items.find(candidate=>candidate.id===record.item_id),unit=item?.base_unit||record.quantity_unit,quantity=Number(record.stock_quantity||0);if(quantity>0)quantityByUnit.set(unit,(quantityByUnit.get(unit)||0)+quantity);});
+ const lostQuantity=[...quantityByUnit].map(([unit,quantity])=>fmt(quantity)+' '+I.t(unit)).join(' · ')||'0';
+ return {lots,totalExpense,totalStockValue,lossValue,lostQuantity,stockShare:totalExpense>0?totalStockValue/totalExpense*100:0,lossShare:totalExpense>0?lossValue/totalExpense*100:0,physical};
+}
+function percent(value){return Number(value||0).toLocaleString(I.locale,{minimumFractionDigits:2,maximumFractionDigits:2})+'%';}
+function renderStockMetrics(){
+ const snapshot=stockSnapshot();
+ $('#stock-total-value').textContent=ready?money(snapshot.totalStockValue):'—';
+ $('#stock-writeoff-quantity').textContent=ready?snapshot.lostQuantity:'—';
+ $('#stock-total-share').textContent=__avt("Toplam masrafa oranı: ")+(ready?percent(snapshot.stockShare):'—');
+ $('#stock-writeoff-share').textContent=__avt("Toplam masrafa oranı: ")+(ready?percent(snapshot.lossShare):'—');
+ $('#stock-management-advice-toggle').disabled=!session||!ready;
+}
+function adviceCard(title,copy){
+ const card=el('article',undefined,'stock-advice-card');card.append(el('h4',title),el('p',copy));return card;
+}
+function renderStockAdvice(){
+ const list=$('#stock-management-advice-list');list.replaceChildren();
+ if(!session){list.append(adviceCard(__avt("Giriş gerekli"),__avt("Stok tavsiyelerini görmek için hesabına giriş yap.")));return;}
+ if(!ready){list.append(adviceCard(__avt("Stok verileri yükleniyor"),__avt("Tavsiyeler stok kayıtların yüklendikten sonra hazırlanır.")));return;}
+ const snapshot=stockSnapshot(),tracked=trackItems();
+ if(!purchases.length){list.append(adviceCard(__avt("Henüz alım kaydı yok"),__avt("Ürün alımlarını kaydettikçe kalan stok, kullanım ve kayıp durumuna göre öneriler burada oluşur.")));return;}
+ let count=0;
+ const add=(title,copy)=>{list.append(adviceCard(title,copy));count++;};
+ const unused=items.filter(item=>Number(item.stock_quantity)>0&&!operations.some(operation=>operation.inventory_item_id===item.id&&Number(operation.inventory_quantity||0)>0));
+ if(unused.length){
+  const names=unused.slice(0,4).map(item=>item.name+' ('+fmt(item.stock_quantity)+' '+I.t(item.base_unit)+')').join(', ');
+  add(__avt("Kullanılmamış stokları kontrol et"),__avt("Yeni alım yapmadan önce elindeki ve henüz uygulamalarda kullanılmamış stokları kontrol et: ")+names+(unused.length>4?' · '+(unused.length-4)+__avt(" ürün daha"):'.')+__avt(" Saklama koşullarını ve ürünlerin kullanılabilirliğini de gözden geçir."));
+ }
+ if(snapshot.stockShare>=20){
+  add(__avt("Stokta bağlı tutarı azalt"),__avt("Kalan stokların alım değeri toplam masrafın ")+percent(snapshot.stockShare)+__avt(" kadar. Yeni alımları mevcut miktar ve planlanan uygulamalarla karşılaştır; aynı üründen gereğinden fazla alım yapmamaya çalış."));
+ }else if(snapshot.totalStockValue>0){
+  add(__avt("Alımları uygulama planına göre yap"),__avt("Kalan stok değeri toplam masrafın ")+percent(snapshot.stockShare)+__avt(" kadar. Sezon içi uygulama planına göre ihtiyaç oldukça alım yapmak, elde bekleyen ürün miktarını sınırlamaya yardımcı olur."));
+ }
+ if(snapshot.lossValue>0){
+  add(__avt("Kayıp nedenlerini azalt"),__avt("Stoktan düşülen ürünlerin alım değeri ")+money(snapshot.lossValue)+__avt(" (" )+percent(snapshot.lossShare)+__avt(" toplam masraf). Kayıtlı nedenleri gözden geçir; ürünleri uygun ambalajda, kuru ve güvenli koşullarda saklayıp stok sayımını düzenli yap."));
+ }else if(losses.length===0){
+  add(__avt("Stok kayıplarını kayıt altında tut"),__avt("Bozulan, dökülen veya zarar gören ürünleri tarih ve nedeni ile kaydet. Böylece kayıpların hangi ürünlerde yoğunlaştığını takip edebilirsin."));
+ }
+ const low=items.filter(item=>{
+  const bought=purchases.filter(row=>row.item_id===item.id).reduce((sum,row)=>sum+Number(row.quantity||0),0);
+  const used=operations.filter(row=>row.inventory_item_id===item.id).reduce((sum,row)=>sum+Number(row.inventory_quantity||0),0);
+  return bought>0&&used>0&&Number(item.stock_quantity)/bought<=.15&&Number(item.stock_quantity)>0;
+ });
+ if(low.length)add(__avt("Azalan stokları önceden planla"),__avt("Stok seviyesi alınan miktarın %15'inin altına düşen ürünler: ")+low.slice(0,4).map(item=>item.name+' ('+fmt(item.stock_quantity)+' '+I.t(item.base_unit)+')').join(', ')+'. '+__avt("Yaklaşan uygulamalardan önce yeterli miktar olup olmadığını kontrol et."));
+ const repeated=items.filter(item=>purchases.filter(row=>row.item_id===item.id).length>=3&&Number(item.stock_quantity)>0);
+ if(repeated.length)add(__avt("Tekrarlayan alımları karşılaştır"),__avt("Birden fazla kez alım yapılan ürünlerde alım tarihlerini, birim fiyatı ve kalan miktarı birlikte incele: ")+repeated.slice(0,4).map(item=>item.name).join(', ')+'. '+__avt("Bu kontrol gereksiz tekrar alımlarını azaltabilir."));
+ if(!count)add(__avt("Stok durumu dengeli görünüyor"),__avt("Kayıtlı alım, kullanım ve stoktan düşme verilerinde öne çıkan bir risk görünmüyor. Yeni kayıtlar geldikçe öneriler yenilenir."));
+ if(!tracked.length)list.append(adviceCard(__avt("Ürün kaydı bulunamadı"),__avt("Stok önerileri için önce bir ürün alım kaydı ekle.")));
+}
 function render(){
- $('#stock-total-value').textContent=ready?money(stockValuation(inventoryLots(purchases,operations,{adjustments:losses}),items)):'—';
+ renderStockMetrics();
  const tracked=trackItems(),query=normalize($('#inventory-search').value);
- renderProducts(tracked,query);renderLossSection();
+ renderProducts(tracked,query);renderLossSection();if(!$('#stock-management-advice').hidden)renderStockAdvice();
  $('#stock-empty').hidden=!ready||tracked.length>0;
  renderUnlinked();
 }
@@ -202,10 +256,18 @@ async function refresh(){
  finally{loading=false;$('#inventory-refresh').disabled=false;if(queued){queued=false;refresh();}}
 }
 function account(next){
- generation++;if(channel){client.removeChannel(channel);channel=null;}session=next;items=[];purchases=[];operations=[];farms=[];losses=[];ready=false;expanded.clear();unlinkedChoices.clear();$('#stock-list').replaceChildren();$('#unlinked-list').replaceChildren();$('#unlinked-section').hidden=true;$('#stock-empty').hidden=true;$('#inventory-search').value='';$('#inventory-auth').hidden=Boolean(session);$('#stock-total-value').textContent='—';$('#stock-loss-form').reset();$('#stock-loss-content').hidden=true;$('#stock-loss-toggle').setAttribute('aria-expanded','false');$('#stock-loss-date').value=today();$('#stock-loss-unit').dataset.itemId="";renderLossSection();
+ generation++;if(channel){client.removeChannel(channel);channel=null;}session=next;items=[];purchases=[];operations=[];farms=[];losses=[];ready=false;expanded.clear();unlinkedChoices.clear();$('#stock-list').replaceChildren();$('#unlinked-list').replaceChildren();$('#unlinked-section').hidden=true;$('#stock-empty').hidden=true;$('#inventory-search').value='';$('#inventory-auth').hidden=Boolean(session);$('#stock-total-value').textContent='—';$('#stock-writeoff-quantity').textContent='—';$('#stock-total-share').textContent='—';$('#stock-writeoff-share').textContent='—';$('#stock-management-advice-toggle').disabled=true;$('#stock-management-advice').hidden=true;$('#stock-management-advice-toggle').setAttribute('aria-expanded','false');$('#stock-loss-form').reset();$('#stock-loss-content').hidden=true;$('#stock-loss-toggle').setAttribute('aria-expanded','false');$('#stock-loss-date').value=today();$('#stock-loss-unit').dataset.itemId="";renderLossSection();
  if(!session){message(__avt("Stoklarını görmek için hesabına giriş yap."));return;}
  message(__avt("Stokların yükleniyor…"));refresh();channel=client.channel('stock-'+session.user.id);['farmer_inventory_items','farmer_inventory_purchases','farmer_operations','farmer_inventory_adjustments','farmer_farms','farmer_seasons'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'user_id=eq.'+session.user.id},()=>{if(!saving)refresh();}));channel.subscribe();
 }
+$('#stock-management-advice-toggle').addEventListener('click',()=>{
+ const panel=$('#stock-management-advice'),open=panel.hidden;
+ panel.hidden=!open;$('#stock-management-advice-toggle').setAttribute('aria-expanded',String(open));
+ if(open)renderStockAdvice();
+});
+$('#stock-management-advice-close').addEventListener('click',()=>{
+ $('#stock-management-advice').hidden=true;$('#stock-management-advice-toggle').setAttribute('aria-expanded','false');
+});
 $('#stock-loss-product').addEventListener('change',syncLossFields);
 ['#stock-loss-date','#stock-loss-quantity','#stock-loss-unit','#stock-loss-reason'].forEach(selector=>$(selector).addEventListener('input',syncLossFields));
 $('#stock-loss-unit').addEventListener('change',syncLossFields);
