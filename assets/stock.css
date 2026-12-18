@@ -54,3 +54,22 @@
 @media(max-width:600px){.stock-loss-section{padding:16px 12px}.stock-loss-form,.stock-loss-list{grid-template-columns:1fr}.stock-loss-form .wide{grid-column:auto}.stock-loss-submit{width:100%}}
 
 .stock-loss-toggle{margin-top:16px;min-height:46px;font-weight:750}
+
+.stock-summary-metrics{display:flex;align-items:stretch;gap:9px;margin-left:auto;min-width:0}
+.stock-summary-metrics .stock-total-value{margin:0;transform:none;flex:1 1 0;min-width:142px;padding:9px 12px}
+.stock-summary-metrics .stock-total-value>span{font-size:12px;line-height:1.35}
+.stock-summary-metrics .stock-total-value>strong{font-size:19px;line-height:1.3}
+.stock-summary-metrics .stock-total-value>small{font-size:10px;line-height:1.35;opacity:.88}
+.stock-writeoff-metric>strong{font-size:15px!important;overflow-wrap:anywhere}
+.stock-management-advice-toggle{max-width:200px;line-height:1.25}
+.stock-management-advice{margin:0 0 20px;padding:18px;border:1px solid var(--line-l);border-radius:12px;background:#fffef9;color:var(--ink)}
+.stock-management-advice-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.stock-management-advice-head h3{font:750 20px/1.35 Archivo,sans-serif;margin:0 0 5px}
+.stock-management-advice-head p{font-size:13px;line-height:1.5;color:var(--muted-l);margin:0}
+.stock-management-advice-head button{flex:0 0 auto}
+.stock-management-advice-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:15px}
+.stock-advice-card{min-width:0;padding:13px;border:1px solid var(--line-l);border-radius:9px;background:var(--cotton)}
+.stock-advice-card h4{font:700 15px/1.4 Archivo,sans-serif;margin:0 0 6px}
+.stock-advice-card p{font-size:13px;line-height:1.55;margin:0;overflow-wrap:anywhere}
+@media(max-width:800px){.stock-summary-metrics{margin-left:0}.stock-management-advice-toggle{max-width:none}}
+@media(max-width:600px){.stock-head{grid-template-columns:minmax(0,1fr)}.stock-summary-metrics{grid-column:1/-1;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stock-summary-metrics .stock-total-value{min-width:0;padding:8px}.stock-summary-metrics .stock-total-value>strong{font-size:17px}.stock-summary-metrics .stock-total-value>small{font-size:9px}.stock-management-advice-toggle,.stock-head>#inventory-refresh{grid-column:1/-1;width:100%;justify-self:stretch}.stock-management-advice-list{grid-template-columns:1fr}.stock-management-advice{padding:15px 12px}.stock-management-advice-head h3{font-size:18px}}
