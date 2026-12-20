@@ -221,10 +221,32 @@ function renderStockAdvice(){
  if(!count)add(__avt("Stok durumu dengeli görünüyor"),__avt("Kayıtlı alım, kullanım ve stoktan düşme verilerinde öne çıkan bir risk görünmüyor. Yeni kayıtlar geldikçe öneriler yenilenir."));
  if(!tracked.length)list.append(adviceCard(__avt("Ürün kaydı bulunamadı"),__avt("Stok önerileri için önce bir ürün alım kaydı ekle.")));
 }
+function expiryRiskRows(){
+ const todayValue=today(),now=new Date(todayValue+'T12:00:00'),limit=new Date(now);limit.setMonth(limit.getMonth()+3);
+ const cutoff=limit.toISOString().slice(0,10);
+ return purchases.filter(p=>p.expiry_date&&String(p.expiry_date)<=cutoff&&Number(p.remaining_quantity??p.remaining??p.quantity)>0)
+  .map(p=>({purchase:p,item:items.find(i=>i.id===p.item_id),remaining:Number(p.remaining_quantity??p.remaining??p.quantity)}))
+  .filter(row=>row.item&&row.remaining>0)
+  .sort((a,b)=>String(a.purchase.expiry_date).localeCompare(String(b.purchase.expiry_date)));
+}
+function renderExpiryRisks(){
+ const rows=expiryRiskRows(),button=$('#stock-risk-toggle'),panel=$('#stock-risk-panel'),list=$('#stock-risk-list');
+ button.disabled=!session||!ready;button.classList.toggle('is-risk',ready&&rows.length>0);
+ button.setAttribute('aria-label',rows.length?__avt("Riskli Ürünler")+' · '+rows.length:__avt("Riskli Ürünler"));
+ list.replaceChildren();
+ if(!session){list.append(el('p',__avt("Riskli ürünleri görmek için hesabına giriş yap."),'stock-risk-empty'));return;}
+ if(!ready){list.append(el('p',__avt("Stok verileri yükleniyor"),'stock-risk-empty'));return;}
+ if(!rows.length){list.append(el('p',__avt("Üç ay içinde son kullanma tarihi dolacak, stokta bulunan ürün yok."),'stock-risk-empty'));return;}
+ rows.forEach(({purchase,item,remaining})=>{
+  const row=el('article',undefined,'stock-risk-item'),expiry=String(purchase.expiry_date),expired=expiry<today();
+  row.append(el('strong',itemLabel(item)),el('span',expired?__avt("Süresi dolmuş"):__avt("Son kullanma tarihi yaklaşıyor"),expired?'stock-risk-expired':'stock-risk-soon'),el('p',__avt("Son Kullanma Tarihi: ")+date(expiry)),el('p',__avt("Stok Miktarı: ")+originalQuantity(purchase,remaining)));
+  list.append(row);
+ });
+}
 function render(){
  renderStockMetrics();
  const tracked=trackItems(),query=normalize($('#inventory-search').value);
- renderProducts(tracked,query);renderLossSection();if(!$('#stock-management-advice').hidden)renderStockAdvice();
+ renderProducts(tracked,query);renderLossSection();renderExpiryRisks();if(!$('#stock-management-advice').hidden)renderStockAdvice();
  $('#stock-empty').hidden=!ready||tracked.length>0;
  renderUnlinked();
 }
@@ -256,11 +278,11 @@ async function refresh(){
  finally{loading=false;$('#inventory-refresh').disabled=false;if(queued){queued=false;refresh();}}
 }
 function account(next){
- generation++;if(channel){client.removeChannel(channel);channel=null;}session=next;items=[];purchases=[];operations=[];farms=[];losses=[];ready=false;expanded.clear();unlinkedChoices.clear();$('#stock-list').replaceChildren();$('#unlinked-list').replaceChildren();$('#unlinked-section').hidden=true;$('#stock-empty').hidden=true;$('#inventory-search').value='';$('#inventory-auth').hidden=Boolean(session);$('#stock-total-value').textContent='—';$('#stock-writeoff-quantity').textContent='—';$('#stock-total-share').textContent='—';$('#stock-writeoff-share').textContent='—';$('#stock-management-advice-toggle').disabled=true;$('#stock-management-advice').hidden=true;$('#stock-management-advice-toggle').setAttribute('aria-expanded','false');$('#stock-loss-form').reset();$('#stock-loss-content').hidden=true;$('#stock-loss-toggle').setAttribute('aria-expanded','false');$('#stock-loss-date').value=today();$('#stock-loss-unit').dataset.itemId="";renderLossSection();
+ generation++;if(channel){client.removeChannel(channel);channel=null;}session=next;items=[];purchases=[];operations=[];farms=[];losses=[];ready=false;expanded.clear();unlinkedChoices.clear();$('#stock-list').replaceChildren();$('#unlinked-list').replaceChildren();$('#unlinked-section').hidden=true;$('#stock-empty').hidden=true;$('#inventory-search').value='';$('#inventory-auth').hidden=Boolean(session);$('#stock-total-value').textContent='—';$('#stock-writeoff-quantity').textContent='—';$('#stock-total-share').textContent='—';$('#stock-writeoff-share').textContent='—';$('#stock-management-advice-toggle').disabled=true;$('#stock-risk-toggle').disabled=true;$('#stock-risk-toggle').classList.remove('is-risk');$('#stock-risk-panel').hidden=true;$('#stock-risk-toggle').setAttribute('aria-expanded','false');$('#stock-management-advice').hidden=true;$('#stock-management-advice-toggle').setAttribute('aria-expanded','false');$('#stock-loss-form').reset();$('#stock-loss-content').hidden=true;$('#stock-loss-toggle').setAttribute('aria-expanded','false');$('#stock-loss-date').value=today();$('#stock-loss-unit').dataset.itemId="";renderLossSection();
  if(!session){message(__avt("Stoklarını görmek için hesabına giriş yap."));return;}
  message(__avt("Stokların yükleniyor…"));refresh();channel=client.channel('stock-'+session.user.id);['farmer_inventory_items','farmer_inventory_purchases','farmer_operations','farmer_inventory_adjustments','farmer_farms','farmer_seasons'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'user_id=eq.'+session.user.id},()=>{if(!saving)refresh();}));channel.subscribe();
 }
-$('#stock-management-advice-toggle').addEventListener('click',()=>{
+$('#stock-risk-toggle').addEventListener('click',()=>{\n const panel=$('#stock-risk-panel'),open=panel.hidden;panel.hidden=!open;$('#stock-risk-toggle').setAttribute('aria-expanded',String(open));if(open)renderExpiryRisks();\n});\n$('#stock-risk-close').addEventListener('click',()=>{$('#stock-risk-panel').hidden=true;$('#stock-risk-toggle').setAttribute('aria-expanded','false');});\n$('#stock-management-advice-toggle').addEventListener('click',()=>{
  const panel=$('#stock-management-advice'),open=panel.hidden;
  panel.hidden=!open;$('#stock-management-advice-toggle').setAttribute('aria-expanded',String(open));
  if(open)renderStockAdvice();
