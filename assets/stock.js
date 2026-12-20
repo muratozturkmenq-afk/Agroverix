@@ -247,7 +247,7 @@ function renderExpiryRisks(){
 function render(){
  renderStockMetrics();
  const tracked=trackItems(),query=normalize($('#inventory-search').value);
- renderProducts(tracked,query);renderLossSection();renderExpiryRisks();if(!$('#stock-management-advice').hidden)renderStockAdvice();
+ renderProducts(tracked,query);renderLossSection();try{renderExpiryRisks();}catch(error){console.error('Riskli ürünler bölümü yüklenemedi.',error);const riskButton=$('#stock-risk-toggle');riskButton.disabled=true;riskButton.classList.remove('is-risk');}if(!$('#stock-management-advice').hidden)renderStockAdvice();
  $('#stock-empty').hidden=!ready||tracked.length>0;
  renderUnlinked();
 }
@@ -283,7 +283,7 @@ function account(next){
  if(!session){message(__avt("Stoklarını görmek için hesabına giriş yap."));return;}
  message(__avt("Stokların yükleniyor…"));refresh();channel=client.channel('stock-'+session.user.id);['farmer_inventory_items','farmer_inventory_purchases','farmer_operations','farmer_inventory_adjustments','farmer_farms','farmer_seasons'].forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:'user_id=eq.'+session.user.id},()=>{if(!saving)refresh();}));channel.subscribe();
 }
-$('#stock-risk-toggle').addEventListener('click',()=>{\n const panel=$('#stock-risk-panel'),open=panel.hidden;panel.hidden=!open;$('#stock-risk-toggle').setAttribute('aria-expanded',String(open));if(open)renderExpiryRisks();\n});\n$('#stock-risk-close').addEventListener('click',()=>{$('#stock-risk-panel').hidden=true;$('#stock-risk-toggle').setAttribute('aria-expanded','false');});\n$('#stock-management-advice-toggle').addEventListener('click',()=>{
+$('#stock-risk-toggle').addEventListener('click',()=>{\n const panel=$('#stock-risk-panel'),open=panel.hidden;panel.hidden=!open;$('#stock-risk-toggle').setAttribute('aria-expanded',String(open));if(open){try{renderExpiryRisks();}catch(error){console.error('Riskli ürünler bölümü yüklenemedi.',error);panel.hidden=true;$('#stock-risk-toggle').setAttribute('aria-expanded','false');message(__avt('Riskli ürünler görüntülenemedi. Stok bilgilerin yüklenmeye devam ediyor.'),true);}}\n});\n$('#stock-risk-close').addEventListener('click',()=>{$('#stock-risk-panel').hidden=true;$('#stock-risk-toggle').setAttribute('aria-expanded','false');});\n$('#stock-management-advice-toggle').addEventListener('click',()=>{
  const panel=$('#stock-management-advice'),open=panel.hidden;
  panel.hidden=!open;$('#stock-management-advice-toggle').setAttribute('aria-expanded',String(open));
  if(open)renderStockAdvice();
