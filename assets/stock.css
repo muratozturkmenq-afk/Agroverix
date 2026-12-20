@@ -73,3 +73,17 @@
 .stock-advice-card p{font-size:13px;line-height:1.55;margin:0;overflow-wrap:anywhere}
 @media(max-width:800px){.stock-summary-metrics{margin-left:0}.stock-management-advice-toggle{max-width:none}}
 @media(max-width:600px){.stock-head{grid-template-columns:minmax(0,1fr)}.stock-summary-metrics{grid-column:1/-1;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stock-summary-metrics .stock-total-value{min-width:0;padding:8px}.stock-summary-metrics .stock-total-value>strong{font-size:17px}.stock-summary-metrics .stock-total-value>small{font-size:9px}.stock-management-advice-toggle,.stock-head>#inventory-refresh{grid-column:1/-1;width:100%;justify-self:stretch}.stock-management-advice-list{grid-template-columns:1fr}.stock-management-advice{padding:15px 12px}.stock-management-advice-head h3{font-size:18px}}
+
+
+.stock-risk-toggle{font-weight:750}
+.stock-risk-toggle.is-risk{background:#b42318!important;border-color:#b42318!important;color:#fff!important;box-shadow:0 0 0 2px #b4231830}
+.stock-risk-panel{margin:0 0 20px;padding:18px 20px;border:1px solid #d9b8b5;border-radius:14px;background:#fff8f6;color:var(--ink)}
+.stock-risk-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.stock-risk-item{min-width:0;padding:13px;border:1px solid #e3c6c2;border-radius:10px;background:#fff}
+.stock-risk-item strong{display:block;font-size:16px;overflow-wrap:anywhere}
+.stock-risk-item span{display:inline-block;margin-top:7px;padding:3px 8px;border-radius:99px;font-size:12px;font-weight:750}
+.stock-risk-soon{background:#fff0bf;color:#684b00}
+.stock-risk-expired{background:#b42318;color:white}
+.stock-risk-item p{margin:6px 0 0;color:var(--muted-l);font-size:14px}
+.stock-risk-empty{margin:14px 0 0;color:var(--muted-l);font-size:14px}
+@media(max-width:600px){.stock-risk-panel{padding:15px 12px}.stock-risk-list{grid-template-columns:1fr}.stock-head>#stock-risk-toggle{grid-column:1/-1;justify-self:stretch}}
