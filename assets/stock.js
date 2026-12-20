@@ -223,9 +223,9 @@ function renderStockAdvice(){
 }
 function expiryRiskRows(){
  const todayValue=today(),now=new Date(todayValue+'T12:00:00'),limit=new Date(now);limit.setMonth(limit.getMonth()+3);
- const cutoff=limit.toISOString().slice(0,10);
- return purchases.filter(p=>p.expiry_date&&String(p.expiry_date)<=cutoff&&Number(p.remaining_quantity??p.remaining??p.quantity)>0)
-  .map(p=>({purchase:p,item:items.find(i=>i.id===p.item_id),remaining:Number(p.remaining_quantity??p.remaining??p.quantity)}))
+ const cutoff=limit.toISOString().slice(0,10),lots=inventoryLots(purchases,operations,{adjustments:losses});
+ return lots.filter(lot=>lot.expiry_date&&String(lot.expiry_date)<=cutoff&&Number(lot.remaining)>0)
+  .map(lot=>({purchase:lot,item:items.find(i=>i.id===lot.item_id),remaining:Number(lot.remaining)}))
   .filter(row=>row.item&&row.remaining>0)
   .sort((a,b)=>String(a.purchase.expiry_date).localeCompare(String(b.purchase.expiry_date)));
 }
