@@ -107,7 +107,7 @@
  <form id="stock-loss-form" class="stock-loss-form">
   <div class="profile-field"><label for="stock-loss-date" data-i18n="Tarih">Tarih</label><input id="stock-loss-date" type="date" required></div>
   <div class="profile-field"><label for="stock-loss-product" data-i18n="Ürün Adı">Ürün Adı</label><select id="stock-loss-product" required><option value="" data-i18n="Ürün seç">Ürün seç</option></select></div>
-  <div class="profile-field"><label for="stock-loss-quantity" data-i18n="Miktar">Miktar</label><input id="stock-loss-quantity" type="number" inputmode="decimal" min="0.000001" step="any" placeholder="Miktar" required data-i18n-placeholder="Miktar"></div>
+  <div class="profile-field"><label for="stock-loss-quantity" data-i18n="Miktar">Miktar</label><input id="stock-loss-quantity" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" autocomplete="off" placeholder="Miktar" required data-i18n-placeholder="Miktar"></div>
   <div class="profile-field"><label for="stock-loss-unit" data-i18n="Birim">Birim</label><select id="stock-loss-unit" required disabled><option value="" data-i18n="Önce ürün seç">Önce ürün seç</option></select></div>
   <p id="stock-loss-available" class="stock-loss-available wide" aria-live="polite"></p>
   <div class="profile-field wide"><label for="stock-loss-reason" data-i18n="Neden / Açıklama">Neden / Açıklama</label><textarea id="stock-loss-reason" rows="3" maxlength="1000" placeholder="Örn. ambalaj yırtıldı, ürün döküldü veya bozuldu" required data-i18n-placeholder="Örn. ambalaj yırtıldı, ürün döküldü veya bozuldu"></textarea></div>
