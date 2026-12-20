@@ -4,6 +4,7 @@ alter table public.farmer_inventory_purchases
 CREATE OR REPLACE FUNCTION public.agroverix_save_inventory_purchase(p_purchase jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
+ SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 declare v_owner uuid:=auth.uid();v_item uuid;v_id uuid;v_base text;v_unit text;v_expiry date;
@@ -20,6 +21,9 @@ begin
   values(v_owner,btrim(p_purchase->>'name'),btrim(coalesce(p_purchase->>'brand','')),coalesce(p_purchase->>'category','other'),v_base)
   on conflict(user_id,lower(btrim(name)),lower(btrim(brand)),base_unit,category) do update set updated_at=now()
   returning id into v_item;
+ else
+  perform 1 from public.farmer_inventory_items where id=v_item and user_id=v_owner;
+  if not found then raise exception 'Ürün bulunamadı veya hesabına ait değil.';end if;
  end if;
  if v_id is null then
   insert into public.farmer_inventory_purchases(user_id,item_id,supplier,purchase_date,purchased_quantity,purchased_unit,package_quantity,package_unit,quantity,total_cost,notes,expiry_date)
