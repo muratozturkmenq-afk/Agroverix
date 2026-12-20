@@ -4,6 +4,7 @@ await regionalReady;
 const I=window.AgroIntl;
 const __avt=s=>I.t(s);
 import {expenseCategories,categoryLabel,categoryKind} from './expense-categories.js?v=international-v1';
+import {parseNumberInput} from './number-input.js?v=international-v1';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/+esm';
 import {units,fmt,money,loadInventory,readAll,totalsFor,stockError,today,converted,compatibleUnits} from './inventory-data.js?v=currency-symbol-v1';
 import {serviceTypes,operationLabels,seasonFor} from './farm-finance.js?v=currency-symbol-v1';
@@ -110,7 +111,7 @@ function syncLossFields(){
   unitSelect.replaceChildren(new Option(__avt("Önce ürün seç"),""));unitSelect.value="";unitSelect.dataset.itemId="";
   unitSelect.disabled=true;available.textContent=__avt("Stoktan düşmek için önce ürünü seç.");
  }
- const quantity=Number($('#stock-loss-quantity').value),quantityUnit=unitSelect.value,base=converted(quantity,quantityUnit);
+ const quantity=parseNumberInput($('#stock-loss-quantity').value),quantityUnit=unitSelect.value,base=converted(quantity,quantityUnit);
  const valid=canEdit&&item&&quantity>0&&base>0&&base<=Number(item.stock_quantity)+0.000001&&Boolean($('#stock-loss-date').value)&&Boolean($('#stock-loss-reason').value.trim());
  submit.disabled=!valid||saving;
 }
@@ -305,7 +306,7 @@ $('#stock-loss-toggle').addEventListener('click',()=>{
 });
 $('#stock-loss-form').addEventListener('submit',async event=>{
  event.preventDefault();if(saving||!client||!session||!ready)return;
- const item=items.find(entry=>entry.id===$('#stock-loss-product').value),quantity=Number($('#stock-loss-quantity').value),unit=$('#stock-loss-unit').value,amount=converted(quantity,unit);
+ const item=items.find(entry=>entry.id===$('#stock-loss-product').value),quantity=parseNumberInput($('#stock-loss-quantity').value),unit=$('#stock-loss-unit').value,amount=converted(quantity,unit);
  if(!item||!(quantity>0&&amount>0)){message(__avt("Ürün, miktar ve birimi kontrol et."),true);return;}
  if(amount>Number(item.stock_quantity)+0.000001){message(__avt("Girilen miktar mevcut stoktan fazla."),true);return;}
  const payload={user_id:session.user.id,item_id:item.id,adjustment_date:$('#stock-loss-date').value,quantity,quantity_unit:unit,reason:$('#stock-loss-reason').value.trim()};
