@@ -75,6 +75,7 @@ function lotList(lots,item){
  lots.slice().sort((a,b)=>a.purchase_date.localeCompare(b.purchase_date)||a.id.localeCompare(b.id)).forEach(lot=>{
   const detail=el('details',undefined,'stock-lot'),summary=el('summary');
   const values=[['Alım Tarihi',date(lot.purchase_date)],['Alış Fiyatı',purchaseUnitPrice(lot)],['Alım Miktarı',originalQuantity(lot,lot.quantity)],['Toplam Tutar',money(lot.total_cost)],['Kullanılan Miktar',originalQuantity(lot,lot.used)],['Stok Miktarı',originalQuantity(lot,lot.remaining)]];
+  if(lot.expiry_date)values.push(['Son Kull. Tarihi',date(lot.expiry_date)]);
   const remainingValue=lot.quantity>0?Number(lot.total_cost)*Math.max(0,Number(lot.remaining))/Number(lot.quantity):0;
   values.push(['Stok Tutarı',money(remainingValue)]);
   if(lots.length===1)summary.className='stock-single-purchase';
